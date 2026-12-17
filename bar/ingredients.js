@@ -258,7 +258,7 @@ BAR.IG = [
  formula:['럼 + 커피 + 설탕 + 바닐라','Rum + coffee + sugar + vanilla'],
  place:['멕시코 베라크루스','Veracruz, Mexico'],
  tip:['럼 + 커피! 화이트 러시안·에스프레소 마티니.','Rum + coffee! White Russian, Espresso Martini.']},
-{id:'baileys',kw:'허브 보리',cat:'brandy',type:'m',src:['herb','grain'],ic:'🥛',
+{id:'baileys',kw:'보리',cat:'brandy',type:'m',src:['herb','grain'],ic:'🥛',
  n:['베일리스','Baileys'],
  formula:['아이리시 위스키 + 생크림 + 코코아·설탕','Irish whiskey + fresh cream + cocoa & sugar'],
  place:['아일랜드','Ireland'],
