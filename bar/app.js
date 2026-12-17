@@ -1466,6 +1466,7 @@ function igMatch(x) {
   var q = igNorm(igQ); if (!q) return true;
   var hay = [x.n[0], x.n[1], x.formula[0], x.formula[1], x.place[0], x.place[1], x.tip[0], IG_TYPE[x.type][0], IG_TYPE[x.type][1]].join(' ');
   if (x.kw) hay += ' ' + x.kw;
+  if (x.brands) hay += ' ' + x.brands[0] + ' ' + x.brands[1];
   hay = igNorm(hay);
   return q.split(/[+·,]/).every(function (w) { return !w || hay.indexOf(w) >= 0; });
 }
@@ -1475,12 +1476,25 @@ function igCard(x) {
     '<div class="ig-row"><span class="ig-k">🧪 ' + (igKo() ? '원재료 공식' : 'Ingredient formula') + '</span>' +
     (hidden ? '<button class="ig-hide" data-show="' + x.id + '">🙈 ' + (igKo() ? '원재료 가림 · 눌러서 확인' : 'Hidden · tap to reveal') + '</button>' : '<div class="ig-f">' + esc(L(x.formula)) + '</div>') + '</div>' +
     '<div class="ig-row"><span class="ig-k">📍 ' + (igKo() ? '대표 산지·품종' : 'Region & variety') + '</span><div>' + esc(L(x.place)) + '</div></div>' +
+    (x.brands ? '<div class="ig-row"><span class="ig-k">🏪 ' + (igKo() ? '대표 브랜드' : 'Popular brands') + '</span><div class="ig-b">' + esc(L(x.brands)) + '</div></div>' : '') +
     '<div class="ig-tip">💡 ' + esc(L(x.tip)) + '</div></article>';
+}
+function igAd(kind) {
+  var ko = igKo();
+  var copy = kind === 'mid'
+    ? (ko ? '원재료 알았으면 이제 잔부터? 홈바·위스키 잔·하이볼 도구 구경하기 🥃' : 'Know the ingredients? Now pick the glass — home bar, whisky glasses & highball tools 🥃')
+    : (ko ? '오늘 배운 술, 집에서 한 잔? 홈바 셰이커·얼음틀·안주까지 둘러보기 🧊' : 'Try a drink at home? Browse shakers, ice molds and bar snacks 🧊');
+  return '<aside class="ig-ad" aria-label="광고"><a class="ig-ad-link" href="https://link.coupang.com/a/hsdzLh1vB6" target="_blank" rel="sponsored noopener noreferrer nofollow">' +
+    '<span class="ig-ad-badge">광고</span><span class="ig-ad-copy">' + copy + '</span><span class="ig-ad-btn" aria-hidden="true">쿠팡에서 보기 ›</span></a>' +
+    '<p class="ig-ad-note">이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</p></aside>';
 }
 function igList() {
   var list = BAR.IG.filter(igMatch), box = $('#igList');
   $('#igCount').textContent = (igKo() ? list.length + '가지 술' : list.length + ' drinks');
-  box.innerHTML = list.length ? list.map(igCard).join('') : '<p class="muted center">' + (igKo() ? '찾는 술이 없어요. 다른 말로 검색해 보세요.' : 'No matches. Try another word.') + '</p>';
+  var html = '';
+  list.forEach(function (x, i) { html += igCard(x); if (i === 11 && list.length > 13) html += igAd('mid'); });
+  if (list.length) html += igAd('end');
+  box.innerHTML = list.length ? html : '<p class="muted center">' + (igKo() ? '찾는 술이 없어요. 다른 말로 검색해 보세요.' : 'No matches. Try another word.') + '</p>';
   [].forEach.call(box.querySelectorAll('[data-show]'), function (b) { b.onclick = function () { igShown[b.getAttribute('data-show')] = 1; AUD.tap(); var y = window.scrollY; igList(); window.scrollTo(0, y); }; });
 }
 function igGuide() {
