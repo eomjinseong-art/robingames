@@ -24,7 +24,7 @@ var T = {
   rush: ['금요일 밤 러시', 'Friday Night Rush'], rushD: ['밀려드는 주문, 속도와 정확도, 팁', 'A queue of tickets, speed + accuracy, tips'],
   lab: ['조합 발견 랩', 'Discovery Lab'], labD: ['재료를 섞어 진짜 칵테일을 찾아내기', 'Mix freely and uncover real cocktails'],
   dex: ['레시피 도감', 'Recipe Dex'], dexD: ['카드·플래시카드·실수 복습', 'Cards, flashcards, review mistakes'],
-  lib: ['바 도서관', 'Bar Library'], libD: ['스피릿·위스키·이야기·프로 팁', 'Spirits, whisky, stories, pro tips'],
+  lib: ['바 도서관', 'Bar Library'], ig: ['술 원재료 도감', 'Ingredients Guide'], igD: ['무엇으로 만든 술인지 한눈에 · 원재료 공식·퀴즈', 'What each drink is made from · formulas & quiz'], libD: ['스피릿·위스키·이야기·프로 팁', 'Spirits, whisky, stories, pro tips'],
   taste: ['위스키 테이스팅', 'Whisky Tasting'], tasteD: ['향을 읽고 지역을 맞히기', 'Read the notes, name the region'],
   quiz: ['바 퀴즈', 'Bar Quiz'], quizD: ['10문제 랜덤 시험', '10 random questions'],
   respons: ['🍷 이 게임은 칵테일 지식과 기술 훈련용이에요. 실제로 마실 때는 천천히, 적당히, 물과 함께. 음주 후 운전은 절대 금지. 임신 중이거나 약을 복용 중이면 마시지 마세요.', '🍷 This is a training game for cocktail knowledge and skill. If you drink, go slow, in moderation, with water. Never drink and drive. Avoid alcohol if pregnant or on medication.'],
@@ -944,7 +944,7 @@ function home() {
   var r = rankOf(S.xp), nx = BAR.RANKS[r + 1], pct = nx ? (S.xp - BAR.RANKS[r].xp) / (nx.xp - BAR.RANKS[r].xp) * 100 : 100;
   var due = BAR.REC.filter(function (x) { var s = S.srs[x.id]; return s && s.due <= Date.now(); }).length;
   ensureLearn(); var un = unlocked();
-  var tiles = [['learn', '🎓', course], ['academy', '📚', academy, 1], ['free', '🍸', freePick, 1], ['rush', '🔥', rushIntro, 1], ['lab', '⚗️', lab, 1], ['dex', '🗂️', dex], ['lib', '📖', library], ['taste', '🥃', tasting], ['quiz', '❓', quizHome]];
+  var tiles = [['learn', '🎓', course], ['academy', '📚', academy, 1], ['free', '🍸', freePick, 1], ['rush', '🔥', rushIntro, 1], ['lab', '⚗️', lab, 1], ['dex', '🗂️', dex], ['lib', '📖', library], ['ig', '🧪', igGuide], ['taste', '🥃', tasting], ['quiz', '❓', quizHome]];
   view('<section class="hero"><div class="neon">' + t('title') + '</div><p class="tagline">' + t('tag') + '</p></section>' +
     '<div class="rankcard"><div><div class="lab">' + t('rank') + '</div><div class="rk-n">' + esc(L(BAR.RANKS[r].n)) + '</div><div class="muted">' + esc(L(BAR.RANKS[r].d)) + '</div></div><div class="rk-r"><div class="bar"><i style="width:' + pct + '%"></i></div><div class="muted">' + S.xp + ' XP' + (nx ? ' → ' + esc(L(nx.n)) + ' ' + nx.xp : '') + '</div></div></div>' +
     '<div class="tiles">' + tiles.map(function (x) { var lk = x[3] && !un; return '<button class="tile' + (x[0] === 'learn' ? ' wide' : '') + (lk ? ' locked' : '') + '" data-k="' + x[0] + '"><span class="ti">' + (lk ? '🔒' : x[1]) + '</span><span class="tt">' + t(x[0]) + (x[0] === 'dex' && due ? ' <em class="pill">' + due + '</em>' : '') + '</span><span class="td">' + (lk ? (lang === 'ko' ? '배움 코스를 마치면 열려요' : 'Opens after the course') : x[0] === 'learn' ? (S.learn.i >= LFLAT.length ? (lang === 'ko' ? '졸업 완료 · 복습하기' : 'Graduated · review') : (lang === 'ko' ? '진행 ' + S.learn.i + '/' + LFLAT.length + ' · ' : 'Progress ' + S.learn.i + '/' + LFLAT.length + ' · ') + esc(L(lRec(S.learn.i).n))) : t(x[0] + 'D')) + '</span></button>'; }).join('') + '</div>' +
@@ -1454,6 +1454,86 @@ function tasting() {
   show();
 }
 function glencairn() { return '<svg viewBox="0 0 100 120" width="70" height="84"><path d="M30 10 Q22 50 34 70 Q42 80 46 84 L46 100 L30 110 L70 110 L54 100 L54 84 Q58 80 66 70 Q78 50 70 10 Z" fill="rgba(220,240,250,.1)" stroke="rgba(235,245,250,.8)" stroke-width="2.5"/><path d="M27 50 Q30 68 38 74 Q46 80 50 80 Q54 80 62 74 Q70 68 73 50 Z" fill="#c8862e" opacity=".85"/></svg>'; }
+
+/* ---------- 술 원재료 도감 / INGREDIENTS GUIDE ---------- */
+var igCat = 'all', igSrc = 'all', igQ = '', igQuiz = false, igHide = false, igShown = {};
+var IG_TYPE = { f: ['발효주', 'Fermented'], d: ['증류주', 'Distilled'], m: ['혼성주·리큐르', 'Mixed / Liqueur'] };
+function igKo() { return lang === 'ko'; }
+function igNorm(s) { return String(s).toLowerCase().replace(/\s+/g, ''); }
+function igMatch(x) {
+  if (igCat !== 'all' && x.cat !== igCat) return false;
+  if (igSrc !== 'all' && x.src.indexOf(igSrc) < 0) return false;
+  var q = igNorm(igQ); if (!q) return true;
+  var hay = [x.n[0], x.n[1], x.formula[0], x.formula[1], x.place[0], x.place[1], x.tip[0], IG_TYPE[x.type][0], IG_TYPE[x.type][1]].join(' ');
+  if (x.kw) hay += ' ' + x.kw;
+  hay = igNorm(hay);
+  return q.split(/[+·,]/).every(function (w) { return !w || hay.indexOf(w) >= 0; });
+}
+function igCard(x) {
+  var hidden = igHide && !igShown[x.id];
+  return '<article class="lcard igc" data-id="' + x.id + '"><div class="ig-h"><span class="ci">' + x.ic + '</span><h3>' + esc(L(x.n)) + '</h3><span class="igb t-' + x.type + '">' + IG_TYPE[x.type][igKo() ? 0 : 1] + '</span></div>' +
+    '<div class="ig-row"><span class="ig-k">🧪 ' + (igKo() ? '원재료 공식' : 'Ingredient formula') + '</span>' +
+    (hidden ? '<button class="ig-hide" data-show="' + x.id + '">🙈 ' + (igKo() ? '원재료 가림 · 눌러서 확인' : 'Hidden · tap to reveal') + '</button>' : '<div class="ig-f">' + esc(L(x.formula)) + '</div>') + '</div>' +
+    '<div class="ig-row"><span class="ig-k">📍 ' + (igKo() ? '대표 산지·품종' : 'Region & variety') + '</span><div>' + esc(L(x.place)) + '</div></div>' +
+    '<div class="ig-tip">💡 ' + esc(L(x.tip)) + '</div></article>';
+}
+function igList() {
+  var list = BAR.IG.filter(igMatch), box = $('#igList');
+  $('#igCount').textContent = (igKo() ? list.length + '가지 술' : list.length + ' drinks');
+  box.innerHTML = list.length ? list.map(igCard).join('') : '<p class="muted center">' + (igKo() ? '찾는 술이 없어요. 다른 말로 검색해 보세요.' : 'No matches. Try another word.') + '</p>';
+  [].forEach.call(box.querySelectorAll('[data-show]'), function (b) { b.onclick = function () { igShown[b.getAttribute('data-show')] = 1; AUD.tap(); var y = window.scrollY; igList(); window.scrollTo(0, y); }; });
+}
+function igGuide() {
+  var ko = igKo();
+  var core = [
+    ['🍇', ko ? '발효주' : 'Fermented', ko ? '과일·곡물·쌀의 당을 효모가 알코올로 → 와인·맥주·막걸리·사케' : 'Yeast turns sugar from fruit, grain or rice into alcohol → wine, beer, makgeolli, sake'],
+    ['🔥', ko ? '증류주' : 'Distilled', ko ? '발효주를 끓여 알코올만 모은 술 → 위스키·소주·테킬라·럼·진·보드카·브랜디' : 'Fermented liquid distilled to concentrate alcohol → whisky, soju, tequila, rum, gin, vodka, brandy'],
+    ['🌿', ko ? '혼성주·리큐르' : 'Mixed / Liqueur', ko ? '술에 다른 재료를 섞거나 더한 술 → 와인+브랜디=포트, 럼+커피=깔루아, 위스키+생크림=베일리스' : 'A drink blended with other ingredients → wine+brandy=Port, rum+coffee=Kahlúa, whiskey+cream=Baileys']
+  ];
+  view(head('🧪 ' + (ko ? '술 원재료 도감' : 'Alcohol Ingredients Guide'), null, ko ? '술마다 무엇으로 만드는지, 한눈에 외우는 원재료 공식!' : 'What each drink is made from, as easy formulas.') +
+    '<div class="ig-core">' + core.map(function (c, i) { return '<div class="ig-core-c"><b>' + c[0] + ' ' + (i + 1) + '. ' + c[1] + '</b><span>' + c[2] + '</span></div>'; }).join('') + '</div>' +
+    '<div class="row ig-modes"><button class="btn' + (!igQuiz ? ' primary' : '') + '" id="igM1">📋 ' + (ko ? '도감 보기' : 'Guide') + '</button><button class="btn' + (igQuiz ? ' primary' : '') + '" id="igM2">❓ ' + (ko ? '원재료 퀴즈' : 'Ingredient quiz') + '</button></div>' +
+    (igQuiz ? '<div id="igQuizBox"></div>' :
+    '<div class="ig-fl"><span class="ig-k">' + (ko ? '종류별' : 'By type') + '</span><div class="chips" id="igCats">' + BAR.IG_CATS.map(function (c) { return '<button class="chip' + (igCat === c[0] ? ' on' : '') + '" data-c="' + c[0] + '">' + c[ko ? 1 : 2] + '</button>'; }).join('') + '</div></div>' +
+    '<div class="ig-fl"><span class="ig-k">' + (ko ? '원재료별' : 'By ingredient') + '</span><div class="chips" id="igSrcs">' + BAR.IG_SRC.map(function (c) { return '<button class="chip' + (igSrc === c[0] ? ' on' : '') + '" data-s="' + c[0] + '">' + c[ko ? 1 : 2] + '</button>'; }).join('') + '</div></div>' +
+    '<div class="ig-search"><input id="igQ" type="search" autocomplete="off" placeholder="' + (ko ? '🔎 술 이름이나 원재료 검색 (예: 보리, 아가베, 포도, 타피오카)' : '🔎 Search drink or ingredient (e.g. barley, agave, grape)') + '" value="' + esc(igQ) + '"><span id="igCount" class="muted"></span></div>' +
+    '<label class="ig-toggle"><input type="checkbox" id="igHide"' + (igHide ? ' checked' : '') + '> 🙈 ' + (ko ? '원재료 가리고 외워 보기' : 'Hide formulas to test memory') + '</label>' +
+    '<div id="igList"></div>'));
+  bindBack(function () { go(home); });
+  $('#igM1').onclick = function () { AUD.tap(); igQuiz = false; igGuide(); };
+  $('#igM2').onclick = function () { AUD.tap(); igQuiz = true; igGuide(); };
+  if (igQuiz) { igQuizStart(); return; }
+  [].forEach.call(document.querySelectorAll('#igCats .chip'), function (b) { b.onclick = function () { igCat = b.getAttribute('data-c'); AUD.tap(); [].forEach.call(document.querySelectorAll('#igCats .chip'), function (x) { x.classList.toggle('on', x === b); }); igList(); }; });
+  [].forEach.call(document.querySelectorAll('#igSrcs .chip'), function (b) { b.onclick = function () { igSrc = b.getAttribute('data-s'); AUD.tap(); [].forEach.call(document.querySelectorAll('#igSrcs .chip'), function (x) { x.classList.toggle('on', x === b); }); igList(); }; });
+  $('#igQ').oninput = function () { igQ = this.value; igList(); };
+  $('#igHide').onchange = function () { igHide = this.checked; igShown = {}; AUD.tap(); igList(); };
+  igList();
+}
+function igQuizStart() {
+  var ko = igKo(), deck = shuffle(BAR.IG).slice(0, 10), i = 0, sc = 0;
+  function ans(x) { return L(x.formula); }
+  function show() {
+    var c = deck[i];
+    var wrong = shuffle(BAR.IG.filter(function (x) { return x.id !== c.id && x.formula[0] !== c.formula[0]; })).slice(0, 3);
+    var opts = shuffle([c].concat(wrong));
+    $('#igQuizBox').innerHTML = '<div class="qprog">' + (i + 1) + ' / ' + deck.length + ' · ✔ ' + sc + '</div><div class="qcard"><p class="lab">' + (ko ? '이 술의 원재료 공식은?' : 'Which ingredient formula belongs to this drink?') + '</p><p class="qq">' + c.ic + ' ' + esc(L(c.n)) + '</p><div class="qopts">' +
+      opts.map(function (o, k) { return '<button class="qopt" data-k="' + k + '">' + esc(ans(o)) + '</button>'; }).join('') + '</div><div id="qfb"></div></div>';
+    var locked = false;
+    [].forEach.call($('#igQuizBox').querySelectorAll('.qopt'), function (b) { b.onclick = function () {
+      if (locked) return; locked = true; var o = opts[+b.getAttribute('data-k')], ok = o === c;
+      [].forEach.call($('#igQuizBox').querySelectorAll('.qopt'), function (x, j) { x.disabled = true; if (opts[j] === c) x.classList.add('right'); });
+      if (ok) { sc++; AUD.good(); } else { AUD.bad(); b.classList.add('wrongc'); }
+      $('#qfb').innerHTML = '<div class="fb ' + (ok ? 'ok' : 'bad') + '"><b>' + (ok ? (ko ? '정답! ' : 'Correct! ') : (ko ? '아쉬워요. 정답: ' : 'Not quite. Answer: ')) + '</b>' + esc(L(c.formula)) + '<br>💡 ' + esc(L(c.tip)) + '</div><button class="btn primary wide" id="qn">' + (ko ? '다음' : 'Next') + '</button>';
+      $('#qn').onclick = function () { i++; if (i < deck.length) show(); else end(); };
+    }; });
+  }
+  function end() {
+    $('#igQuizBox').innerHTML = '<div class="qcard center"><div class="rs-score">' + sc + ' / ' + deck.length + '</div><p>' + (ko ? '도감 카드를 다시 보며 원재료 공식을 복습해요.' : 'Review the formula cards in the guide.') + '</p><div class="row"><button class="btn primary" id="igAgain">🔁 ' + (ko ? '다시 풀기' : 'Again') + '</button><button class="btn" id="igBackL">📋 ' + (ko ? '도감 보기' : 'Guide') + '</button></div></div>';
+    $('#igAgain').onclick = function () { igQuizStart(); };
+    $('#igBackL').onclick = function () { igQuiz = false; igGuide(); };
+  }
+  show();
+}
 
 /* ---------- AGE GATE & INIT ---------- */
 function gate() {
