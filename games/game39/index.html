@@ -23,6 +23,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#060a1f;font-family:sy
 .tb.green{background:radial-gradient(circle at 35% 30%,#d2ffe6,#12a85a)}
 .tb.green.ready{animation:rdg .55s infinite alternate}
 @keyframes rdg{from{box-shadow:0 0 6px #fff}to{box-shadow:0 0 30px #3dff9a,0 0 6px #fff}}
+.tb.dg{background:radial-gradient(circle at 35% 30%,#d8fff8,#1aa8a0)}
+.dfb.sel{border-color:#ff3b5c;background:#fff0f3}
 .tb.sh{background:radial-gradient(circle at 35% 30%,#cdeeff,#1f6fd0)}
 .tb.at{background:radial-gradient(circle at 35% 30%,#ffd3ea,#d43b8a)}
 .tb.ar{width:72px;height:72px;font-size:28px}
@@ -93,7 +95,7 @@ function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()
 /* ---------- save ---------- */
 var SAVE_KEY='nadooUnicornBattle_v1';
 var save={best:{shoot:0,duel:0,range:0,run:0},cfg:null,muted:false};
-try{var sv=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');if(sv){if(sv.best)for(var bk in save.best)save.best[bk]=+sv.best[bk]||0;if(sv.cfg)save.cfg=sv.cfg;save.muted=!!sv.muted}}catch(e){}
+try{var sv=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');if(sv){if(sv.best)for(var bk in save.best)save.best[bk]=+sv.best[bk]||0;if(sv.cfg)save.cfg=sv.cfg;save.muted=!!sv.muted;if(sv.duelDiff)save.duelDiff=sv.duelDiff}}catch(e){}
 function persist(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(save))}catch(e){}}
 
 /* ---------- parts ---------- */
@@ -466,16 +468,24 @@ SC.shoot=function(){var o={ts:1};var P,bul,eb,en,cores,boss,time,score,spawnT,ne
  return o};
 
 /* ===== 2. Beam Saber Duel ===== */
-var FOES=[{name:'자쿠Ⅱ',head:'mono',armor:'#5e8f4e',armor2:'#3c5f33',frame:'#ff5fa2',trim:'#9bd18b',equip:'none',hp:60,tele:1.05,dmg:12,block:0,combo:1,idle:[1.2,2.0]},
- {name:'기라 도가',head:'mono',armor:'#8a4fbf',armor2:'#5a2f85',frame:'#ff5fa2',trim:'#d0b0ff',equip:'none',hp:80,tele:0.88,dmg:14,block:0.2,combo:1,idle:[1.0,1.7]},
- {name:'시난주',head:'mono',monoHorn:true,armor:'#c4262e',armor2:'#7d1418',frame:'#ffd23f',trim:'#f2c94c',equip:'none',hp:100,tele:0.75,dmg:16,block:0.3,combo:2,idle:[0.9,1.5]},
- {name:'밴시',head:'unicorn',d:1,armor:'#2a2c36',armor2:'#14151b',frame:'#ffd23f',trim:'#f2c94c',eye:'#ffe066',equip:'none',hp:130,tele:0.65,dmg:18,block:0.35,combo:3,idle:[0.8,1.3]},
- {name:'크샤트리아',head:'mono',armor:'#3f8a5a',armor2:'#24573a',frame:'#ff5fa2',trim:'#f2c94c',equip:'de',hp:140,tele:0.64,dmg:18,block:0.35,combo:2,idle:[0.8,1.3]},
- {name:'겔구그',head:'mono',armor:'#7fbf5a',armor2:'#4d7d34',frame:'#ff7ad9',trim:'#d8f0a8',equip:'none',hp:150,tele:0.62,dmg:18,block:0.38,combo:3,idle:[0.75,1.25]},
- {name:'로젠 줄루',head:'mono',armor:'#7a4fd0',armor2:'#4a2a8a',frame:'#ff5fa2',trim:'#e0c0ff',equip:'none',hp:160,tele:0.6,dmg:19,block:0.4,combo:3,idle:[0.7,1.2]},
- {name:'사자비',head:'commander',armor:'#d8323c',armor2:'#8c1a22',frame:'#ffd23f',trim:'#f2c94c',equip:'none',hp:175,tele:0.58,dmg:20,block:0.42,combo:3,idle:[0.7,1.15]},
- {name:'네오지옹',head:'mono',monoHorn:true,armor:'#b8324a',armor2:'#6e1a2c',frame:'#ff9a3c',trim:'#ffd23f',equip:'full',hp:200,tele:0.56,dmg:20,block:0.45,combo:4,idle:[0.65,1.1]}];
-SC.duel=function(){var o={ts:1};var P,E,foe,round,st,stT,score,stats,done=false;
+// ai: 성격 [공격 종류, 가중치]. slash 베기 · heavy 강공격(오래 모으고 세게, 막으면 실드 지침) · unblock 🔴깨기(실드로 못 막음, 회피!) · shot 원거리 빔(막거나 피하기) · feint 페이크 · counter 반격 자세
+var FOES=[
+ {name:'자쿠Ⅱ',head:'mono',armor:'#5e8f4e',armor2:'#3c5f33',frame:'#ff5fa2',trim:'#9bd18b',equip:'none',hp:60,tele:1.2,dmg:9,block:0,combo:1,idle:[1.5,2.2],ai:[['slash',1]],intro:'기본 상대! 노란 원에 맞춰 실드!'},
+ {name:'기라 도가',head:'mono',armor:'#8a4fbf',armor2:'#5a2f85',frame:'#ff5fa2',trim:'#d0b0ff',equip:'none',hp:85,tele:1.05,dmg:10,block:0.2,combo:1,idle:[1.2,1.9],ai:[['slash',3],['heavy',1]],intro:'💪 주황 강공격은 오래 모아요. 막고 반격!'},
+ {name:'겔구그',head:'mono',armor:'#7fbf5a',armor2:'#4d7d34',frame:'#ff7ad9',trim:'#d8f0a8',equip:'cshield',hp:100,tele:1.0,dmg:11,block:0.45,combo:1,idle:[1.1,1.8],ai:[['slash',3],['heavy',1]],intro:'🛡 겔구그는 자주 막아요. 기절했을 때나 ⚡강베기로!'},
+ {name:'시난주',head:'mono',monoHorn:true,armor:'#c4262e',armor2:'#7d1418',frame:'#ffd23f',trim:'#f2c94c',equip:'none',hp:115,tele:0.95,dmg:12,block:0.25,combo:2,idle:[1.0,1.6],ai:[['slash',3],['feint',2],['heavy',1]],intro:'🎭 페이크 조심! 속임수!가 뜨면 기다렸다가 실드!'},
+ {name:'크샤트리아',head:'mono',armor:'#3f8a5a',armor2:'#24573a',frame:'#ff5fa2',trim:'#f2c94c',equip:'de',hp:130,tele:0.95,dmg:12,block:0.3,combo:2,idle:[1.0,1.6],ai:[['shot',3],['slash',2],['unblock',1]],ranged:true,intro:'🔵 판넬 빔이 날아와요! 실드로 막거나 회피!'},
+ {name:'밴시',head:'unicorn',d:1,armor:'#2a2c36',armor2:'#14151b',frame:'#ffd23f',trim:'#f2c94c',eye:'#ffe066',equip:'shield',hp:140,tele:0.88,dmg:13,block:0.25,combo:2,idle:[0.9,1.5],ai:[['slash',3],['counter',2],['feint',1],['heavy',1]],intro:'🔵 파란 빛 = 반격 자세! 그동안 공격하면 당해요. 기다리기!'},
+ {name:'로젠 줄루',head:'mono',armor:'#7a4fd0',armor2:'#4a2a8a',frame:'#ff5fa2',trim:'#e0c0ff',equip:'none',hp:150,tele:0.76,dmg:12,block:0.3,combo:3,idle:[0.75,1.25],ai:[['slash',3],['unblock',2],['feint',1]],intro:'⚡ 빠른 연속 공격! 🔴 빨간 공격은 회피로 피해요!'},
+ {name:'사자비',head:'commander',armor:'#d8323c',armor2:'#8c1a22',frame:'#ffd23f',trim:'#f2c94c',equip:'none',hp:165,tele:0.86,dmg:13,block:0.3,combo:2,idle:[0.9,1.4],ai:[['shot',2],['slash',2],['feint',1],['heavy',1],['unblock',1]],ranged:true,phase:true,intro:'판넬과 칼을 같이 써요. 체력이 절반이면 더 빨라져요!'},
+ {name:'샴블로',head:'mono',armor:'#3f8f8a',armor2:'#245955',frame:'#ff9a3c',trim:'#b8f0e8',equip:'full',hp:200,tele:1.25,dmg:16,block:0.35,combo:1,idle:[1.2,1.8],ai:[['heavy',3],['unblock',2],['slash',1]],big:1.15,phase:true,intro:'💪 아주 센 강공격! 오래 모으니까 노란 원을 잘 봐요!'},
+ {name:'퀸 맨사',head:'mono',monoHorn:true,armor:'#4f8a3a',armor2:'#2d5520',frame:'#ffe066',trim:'#f2c94c',equip:'de',hp:185,tele:0.9,dmg:13,block:0.35,combo:2,idle:[0.9,1.4],ai:[['shot',3],['unblock',2],['slash',2],['counter',1]],ranged:true,big:1.12,phase:true,intro:'판넬 빔과 🔴 깨기 공격을 같이 써요!'},
+ {name:'네오지옹',head:'mono',monoHorn:true,armor:'#b8324a',armor2:'#6e1a2c',frame:'#ff9a3c',trim:'#ffd23f',equip:'full',hp:220,tele:0.84,dmg:14,block:0.38,combo:3,idle:[0.8,1.3],ai:[['slash',2],['heavy',2],['unblock',2],['shot',2],['feint',1],['counter',1]],big:1.15,phase:true,intro:'마지막 상대! 모든 기술을 다 써요!'}
+];
+var DDIFF={easy:{n:'쉬움',tele:1.3,dmg:0.6,parry:0.52,ehp:0.85,aggro:1.3,heal:60,spam:0},normal:{n:'보통',tele:1.1,dmg:1.2,parry:0.42,ehp:1.35,aggro:0.95,heal:30,spam:4},hard:{n:'어려움',tele:0.95,dmg:1.4,parry:0.32,ehp:1.5,aggro:0.85,heal:25,spam:3}};
+function duelDiff(){return DDIFF[save.duelDiff]?save.duelDiff:'normal'}
+var duelRetry=null;
+SC.duel=function(){var o={ts:1};var P,E,foe,round,st,stT,score,stats,done=false,shots,DK,DF,atkHeld=false,atkPrev=false,hint='',hintT=0,phaseDone=false,retryN=0;
  function S(){return clamp(Math.min(W/620,(PBv-90)/320),0.45,1.15)}
  function gy(){return PBv-24}
  function oy(){return gy()-74*S()}
@@ -483,73 +493,151 @@ SC.duel=function(){var o={ts:1};var P,E,foe,round,st,stT,score,stats,done=false;
  function px(){return W/2-Math.min(W*0.22,240)}
  function ex(){return W/2+Math.min(W*0.22,240)}
  function reach(){return (ex()-px())-70*S()}
- o.init=function(){round=0;score=0;stats={perfect:0,won:0};P={hp:100,gauge:0,shield:false,shAt:-9,anim:null,cd:0,d:0,dx:0,su:0,aim:-0.5,desT:0};
-  setButtons([{k:'left',label:'🛡<br>실드',cls:'sh'},{spacer:1},{k:'special',label:'💥<br>필살기',id:'spBtn',cls:'sp dis'},{k:'right',label:'⚔️<br>공격',cls:'at'}]);startRound()};
- o.dbg=function(){P.gauge=100}; function startRound(){foe=FOES[round];E={hp:foe.hp,max:foe.hp,st:'wait',t:0,dx:0,aim:-0.4,combo:0,tele:1,alpha:1};st='intro';stT=1.9;banner((round+1)+'라운드','VS '+foe.name,'#ffd23f',1.8);sfx('warn')}
- function strike(){E.st='strike';E.t=0.3;E.aim=0.9;var hy=by();
-  var perfect=P.shield&&(T-P.shAt)<=0.36;
-  if(perfect){sfx('perfect');flash=0.6;flashCol='#ffffff';E.st='stun';E.t=1.5;E.combo=0;P.gauge=Math.min(100,P.gauge+25);score+=300;stats.perfect++;spark((px()+ex())/2,hy,'#fff6a8',26,320);popText(px()+30,hy-100*S(),'✨ 퍼펙트 가드!','#fff36b',28);shake=6}
-  else if(P.shield){sfx('block');P.gauge=Math.min(100,P.gauge+8);score+=50;spark(px()+50*S(),hy,'#9fe6ff',12,220);popText(px(),hy-90*S(),'막았다!','#9fe6ff',22);shake=3}
-  else{var dmg=foe.dmg;P.hp=Math.max(0,P.hp-dmg);sfx('hurt');sfx('clash');shake=10;flash=0.25;flashCol='#ff3355';spark(px(),hy,'#ffb02e',16,260);popText(px(),hy-90*S(),'-'+dmg,'#ff8a8a',26);P.gauge=Math.min(100,P.gauge+5)}}
- function resolveHit(){var hx=ex()-30*S(),hy=by();
-  if(E.st==='stun'){var dmg=16;E.hp-=dmg;score+=dmg*15;P.gauge=Math.min(100,P.gauge+12);sfx('clash');spark(hx,hy,'#ff6fb5',22,320);popText(ex(),hy-100*S(),'반격! -'+dmg,'#ff9bd0',28);shake=7}
-  else if(E.st==='block'||((E.st==='idle'||E.st==='recover')&&Math.random()<foe.block)){E.st='block';E.t=0.35;sfx('clash');spark(hx,hy,'#ffffff',10,200);popText(ex(),hy-90*S(),'막혔다!','#cfd8ff',20)}
-  else{var d2=8;E.hp-=d2;score+=d2*10;P.gauge=Math.min(100,P.gauge+10);sfx('clash');spark(hx,hy,'#ff6fb5',12,240);popText(ex(),hy-90*S(),'-'+d2,'#ffd1e6',22);shake=4;if(E.st!=='tele'&&E.st!=='strike'){E.st='hurt';E.t=0.25}}
-  E.hp=Math.max(0,E.hp)}
+ function showHint(t,d){hint=t;hintT=d||4}
+ o.init=function(){DK=duelDiff();DF=DDIFF[DK];round=0;score=0;stats={perfect:0,won:0,dodge:0};retryN=0;phaseDone=false;
+  if(duelRetry&&duelRetry.diff===DK){round=Math.min(duelRetry.round,FOES.length-1);score=duelRetry.score;stats=duelRetry.stats;retryN=duelRetry.n||0}
+  duelRetry=null;
+  P={hp:100,gauge:0,shield:false,shAt:-9,anim:null,cd:0,d:0,dx:0,su:0,aim:-0.5,desT:0,stam:100,stamLock:0,dodge:0,dodgeCd:0,inv:0,charge:0,charging:false,dash:0};
+  shots=[];hint='';hintT=0;
+  setButtons([{k:'up',label:'💨<br>회피',cls:'dg'},{k:'left',label:'🛡<br>실드',cls:'sh'},{spacer:1},{k:'special',label:'💥<br>필살기',id:'spBtn',cls:'sp dis'},{k:'right',label:'⚔️<br>공격',cls:'at'}]);startRound()};
+ o.dbg=function(){P.gauge=100};
+ function startRound(){foe=FOES[round];var hp=Math.round(foe.hp*DF.ehp);E={hp:hp,max:hp,st:'wait',t:0,dx:0,aim:-0.4,combo:0,tele:1,alpha:1,kind:'slash',rage:false,after:null,flash:0,pose:0};shots=[];phaseDone=false;st='intro';stT=2.3;banner((round+1)+'라운드','VS '+foe.name+' · '+DF.n,'#ffd23f',1.8);sfx('warn');if(foe.intro)showHint(foe.intro,5)}
+ function pHurt(dmg,msg){if(P.inv>0)return;dmg=Math.max(1,Math.round(dmg*DF.dmg*(1-retryN*0.12)));P.hp=Math.max(0,P.hp-dmg);P.inv=0.35;sfx('hurt');sfx('clash');shake=10;flash=0.25;flashCol='#ff3355';spark(px(),by(),'#ffb02e',16,260);popText(px(),by()-90*S(),(msg||'')+'-'+dmg,'#ff8a8a',26);P.gauge=Math.min(100,P.gauge+5)}
+ function dodged(hy){sfx('perfect');stats.dodge=(stats.dodge||0)+1;score+=150;P.gauge=Math.min(100,P.gauge+15);spark(px(),hy,'#7fe8ff',18,280);popText(px(),hy-90*S(),'💨 회피 성공!','#7fe8ff',26);E.st='recover';E.t=0.9;E.combo=0}
+ function perfectFx(hy,bonus){sfx('perfect');flash=0.6;flashCol='#ffffff';E.st='stun';E.t=1.6;E.combo=0;P.gauge=Math.min(100,P.gauge+25);score+=300+(bonus||0);stats.perfect++;spark((px()+ex())/2,hy,'#fff6a8',26,320);popText(px()+30,hy-100*S(),'✨ 퍼펙트 가드!','#fff36b',28);shake=6}
+ function strike(){E.st='strike';E.t=0.32;E.aim=0.9;var hy=by(),k=E.kind;
+  if(P.dodge>0){dodged(hy);return}
+  if(k==='unblock'){pHurt(foe.dmg*1.15);return}
+  var perfect=P.shield&&(T-P.shAt)<=DF.parry;
+  if(perfect){perfectFx(hy,k==='heavy'?100:0);return}
+  if(P.shield){
+   if(k==='heavy'){P.stam=Math.max(0,P.stam-55);sfx('block');shake=8;spark(px()+50*S(),hy,'#ffb02e',16,260);
+    if(P.stam<=0){P.stamLock=1.1;P.shield=false;popText(px(),by()-90*S(),'실드 깨짐!','#ffb02e',24);pHurt(foe.dmg*0.5)}
+    else popText(px(),by()-90*S(),'💪 버텼다!','#ffd28a',22)}
+   else{sfx('block');P.stam=Math.max(0,P.stam-8);P.gauge=Math.min(100,P.gauge+8);score+=50;spark(px()+50*S(),hy,'#9fe6ff',12,220);popText(px(),by()-90*S(),'막았다!','#9fe6ff',22);shake=3;if(P.stam<=0){P.stamLock=1.0;popText(px(),by()-120*S(),'실드 지침!','#ffb02e',20)}}
+   return}
+  pHurt(foe.dmg*(k==='heavy'?1.5:1))}
+ function shotHit(sh){var hy=by();
+  if(P.dodge>0){stats.dodge=(stats.dodge||0)+1;score+=100;popText(px(),hy-90*S(),'💨 피했다!','#7fe8ff',22);return}
+  if(P.shield&&(T-P.shAt)<=DF.parry){sfx('perfect');score+=200;stats.perfect++;P.gauge=Math.min(100,P.gauge+15);spark(sh.x,hy,'#fff6a8',18,280);popText(px(),hy-90*S(),'✨ 빔 받아치기!','#fff36b',24);return}
+  if(P.shield){sfx('block');P.stam=Math.max(0,P.stam-6);score+=30;spark(px()+40*S(),hy,'#9fe6ff',10,200);return}
+  pHurt(foe.dmg*0.7)}
+ function resolveHit(heavy){var hx=ex()-30*S(),hy=by();
+  if(E.st==='stun'){var dmg=heavy?26:16;E.hp-=dmg;score+=dmg*15;P.gauge=Math.min(100,P.gauge+12);sfx('clash');spark(hx,hy,'#ff6fb5',22,320);popText(ex(),hy-100*S(),'반격! -'+dmg,'#ff9bd0',28);shake=7}
+  else if(E.st==='counter'){if(heavy){E.hp-=24;score+=300;E.st='stun';E.t=1.2;sfx('clash');popText(ex(),hy-100*S(),'반격 자세 깨기! -24','#ffd23f',24);spark(hx,hy,'#ffd23f',20,300)}
+   else{E.st='recover';E.t=0.6;sfx('clash');popText(ex(),hy-100*S(),'받아쳤다!','#7fb8ff',22);pHurt(foe.dmg*0.6)}}
+  else if(!heavy&&(E.st==='block'||((E.st==='idle'||E.st==='recover')&&Math.random()<foe.block))){E.st='block';E.t=0.35;sfx('clash');spark(hx,hy,'#ffffff',10,200);popText(ex(),hy-90*S(),'막혔다!','#cfd8ff',20)}
+  else{var d2=heavy?18:8;if(heavy&&E.st==='block')d2=12;E.hp-=d2;score+=d2*10;P.gauge=Math.min(100,P.gauge+10);sfx('clash');spark(hx,hy,heavy?'#ffd23f':'#ff6fb5',heavy?22:12,heavy?320:240);popText(ex(),hy-90*S(),(heavy?'⚡ 강베기! ':'')+'-'+d2,heavy?'#ffe066':'#ffd1e6',heavy?26:22);shake=heavy?8:4}
+  E.hp=Math.max(0,E.hp);
+  if(DF.spam&&round>=2&&E.hp>0&&E.st!=='stun'&&E.st!=='down'){E.spam=(E.spam||0)+1;if(E.spam>=DF.spam&&E.st!=='tele'&&E.st!=='strike'&&E.st!=='windshot'){E.spam=0;E.kind='slash';E.combo=Math.max(E.combo,0);E.st='tele';E.tele=Math.max(0.55,foe.tele*DF.tele*0.62);E.t=E.tele;E.feinted=false;popText(ex(),by()-125*S(),'😡 마구 베기 반격!','#ff9a3c',22);sfx('warn')}}else if(E.st==='stun')E.spam=0}
+ function startSlash(heavy){P.anim={k:'slash',t:0,dur:heavy?0.42:0.32,done:false,heavy:heavy};P.cd=heavy?0.7:0.42;sfx('swing');if(heavy)sfx('magnum')}
  function startSpecial(){P.anim={k:'special',t:0,hits:0};P.gauge=0;sfx('trans');flash=0.9;flashCol='#fff';banner('NT-D','디스트로이 필살기!','#ff2d55',1.2);shake=8}
  function updSpecial(dt){var a=P.anim;if(a.t>0.9){var n=Math.floor((a.t-0.9)/0.18)+1;while(a.hits<Math.min(5,n)){a.hits++;var dmg=Math.ceil(Math.max(30,E.max*0.35)/5);E.hp=Math.max(0,E.hp-dmg);score+=dmg*20;sfx('clash');var hx=ex()+rnd(-30,30)*S(),hy=by()+rnd(-40,30)*S();spark(hx,hy,a.hits%2?'#ff2d55':'#ff6fb5',18,320);popText(hx,hy-40,'-'+dmg,'#ffd1e6',22);shake=8}}
   if(a.t>0.9+5*0.18+0.35){P.anim=null;P.desT=3;if(E.hp>0){E.st='stun';E.t=0.8}}}
- function updEnemy(dt){E.t-=dt;
+ function pickMove(){var list=foe.ai||[['slash',1]],sum=0,i;for(i=0;i<list.length;i++)sum+=list[i][1];var r=Math.random()*sum;for(i=0;i<list.length;i++){r-=list[i][1];if(r<=0)return list[i][0]}return 'slash'}
+ function teleFor(kind){var t=foe.tele*DF.tele;if(E.rage)t*=0.86;if(kind==='heavy')t*=1.4;if(kind==='unblock')t*=1.25;if(kind==='shot')t*=1.1;return Math.max(0.5,t)}
+ function startTele(kind){E.kind=kind;E.st=kind==='shot'?'windshot':'tele';E.tele=teleFor(kind);E.t=E.tele;E.feinted=false;sfx(kind==='unblock'?'warn':'warn')}
+ function beginAction(){var m=pickMove();
+  if(m==='counter'){E.st='counter';E.t=1.5;E.kind='counter';popText(ex(),by()-120*S(),'반격 자세!','#7fb8ff',22);sfx('click');return}
+  if(m==='feint'){E.kind='slash';E.st='tele';E.tele=teleFor('slash')*1.3;E.t=E.tele;E.feinted=true;E.feintAt=E.tele*0.45;sfx('warn');return}
+  startTele(m)}
+ function fireShot(){var n=foe.name==='퀸 맨사'&&E.rage?2:1;for(var i=0;i<n;i++)shots.push({x:ex()-40*S(),y:by()+(i?rnd(-30,-10):0)*S(),v:(ex()-px())/(DF.tele>1.2?1.25:1.05),delay:i*0.45,col:foe.frame});sfx('beam')}
+ function updEnemy(dt){E.t-=dt;E.flash=Math.max(0,E.flash-dt);
   switch(E.st){
-   case 'idle':E.aim=lerp(E.aim,-0.4,Math.min(1,dt*8));if(E.t<=0){E.st='tele';E.tele=E.combo>0?Math.max(0.5,foe.tele*0.7):foe.tele;E.t=E.tele;sfx('warn')}break;
-   case 'tele':E.aim=lerp(E.aim,-1.9,Math.min(1,dt*10));if(E.t<=0)strike();break;
-   case 'strike':if(E.t<=0){if(E.combo<foe.combo-1){E.combo++;E.st='tele';E.tele=Math.max(0.5,foe.tele*0.7);E.t=E.tele;sfx('warn')}else{E.combo=0;E.st='recover';E.t=0.5}}break;
-   case 'recover':E.aim=lerp(E.aim,-0.4,Math.min(1,dt*6));if(E.t<=0){E.st='idle';E.t=rnd(foe.idle[0],foe.idle[1])}break;
+   case 'idle':E.aim=lerp(E.aim,-0.4,Math.min(1,dt*8));if(E.t<=0)beginAction();break;
+   case 'tele':E.aim=lerp(E.aim,E.kind==='heavy'?-2.6:-1.9,Math.min(1,dt*10));
+    if(E.feinted&&E.t<=E.feintAt){E.feinted=false;E.st='feintback';E.t=0.55;popText(ex(),by()-125*S(),'속임수!','#e0b0ff',24);sfx('click');break}
+    if(E.t<=0)strike();break;
+   case 'feintback':E.aim=lerp(E.aim,-0.4,Math.min(1,dt*8));if(E.t<=0){startTele(Math.random()<0.35&&foe.ai.some(function(a){return a[0]==='heavy'})?'heavy':'slash');E.tele=Math.max(0.55,E.tele*0.9);E.t=E.tele}break;
+   case 'windshot':E.aim=lerp(E.aim,-0.2,Math.min(1,dt*8));if(E.t<=0){fireShot();E.st='recover';E.t=0.9}break;
+   case 'strike':if(E.t<=0){if(E.combo<foe.combo-1&&E.kind==='slash'){E.combo++;E.kind='slash';E.st='tele';E.tele=Math.max(0.5,teleFor('slash')*0.72);E.t=E.tele;sfx('warn')}else{E.combo=0;E.st='recover';E.t=0.55}}break;
+   case 'recover':E.aim=lerp(E.aim,-0.4,Math.min(1,dt*6));if(E.t<=0){E.st='idle';E.t=rnd(foe.idle[0],foe.idle[1])*DF.aggro*(E.rage?0.8:1)}break;
    case 'stun':E.aim=lerp(E.aim,1.3,Math.min(1,dt*6));if(E.t<=0){E.st='idle';E.t=rnd(0.6,1.0);E.combo=0}break;
    case 'hurt':if(E.t<=0){E.st='idle';E.t=rnd(0.5,1.0)}break;
    case 'block':E.aim=lerp(E.aim,-1.2,Math.min(1,dt*10));if(E.t<=0){E.st='idle';E.t=rnd(0.3,0.7)}break;
+   case 'counter':E.aim=lerp(E.aim,0.2,Math.min(1,dt*8));if(E.t<=0){E.st='idle';E.t=rnd(0.4,0.8)}break;
   }}
+ function updShots(dt){for(var i=shots.length-1;i>=0;i--){var sh=shots[i];if(sh.delay>0){sh.delay-=dt;continue}sh.x-=sh.v*dt;if(sh.x<=px()+30*S()){shotHit(sh);shots.splice(i,1)}}}
  o.update=function(dt){if(done)return;P.cd-=dt;
-  var shieldKey=!!(keys.left||keys.a||keys.down);if(shieldKey&&!P.shieldKey)P.shAt=T;P.shieldKey=shieldKey;P.shield=shieldKey&&!P.anim;
+  var shieldKey=!!(keys.left||keys.a||keys.down);
+  P.stamLock=Math.max(0,P.stamLock-dt);
+  if(shieldKey&&!P.shieldKey&&P.stamLock<=0)P.shAt=T;P.shieldKey=shieldKey;
+  P.shield=shieldKey&&!P.anim&&P.stamLock<=0&&P.stam>0&&P.dodge<=0;
+  if(P.shield){P.stam=Math.max(0,P.stam-9*dt);if(P.stam<=0){P.stamLock=0.9;P.shield=false;popText(px(),by()-110*S(),'실드 지침!','#ffb02e',20)}}
+  else P.stam=Math.min(100,P.stam+(DK==='easy'?45:DK==='hard'?26:34)*dt);
+  P.dodge=Math.max(0,P.dodge-dt);P.dodgeCd=Math.max(0,P.dodgeCd-dt);P.inv=Math.max(0,P.inv-dt);P.dash=Math.max(0,P.dash-dt);
+  if(hit('up')&&P.dodgeCd<=0&&!P.anim&&st==='fight'){P.dodge=0.4;P.dodgeCd=0.95;P.dash=0.4;sfx('trans')}
+  // attack: tap = 베기, hold 0.5s = 강베기
+  var atkNow=!!(keys.right||keys.b),atkPress=hit('right')||hit('b');
+  if(st==='fight'&&!P.anim){
+   if(atkPress&&P.cd<=0&&!shieldKey){if(atkNow){atkHeld=true;P.charge=0}else startSlash(false)}
+   else if(atkHeld){if(atkNow){P.charge+=dt;if(P.charge>=0.5&&!P.charging){P.charging=true;sfx('click')}}
+    else{startSlash(P.charging);atkHeld=false;P.charging=false;P.charge=0}}
+  } else if(!atkNow){atkHeld=false;P.charging=false}
   if(st==='intro'){stT-=dt;if(stT<=0){st='fight';E.st='idle';E.t=rnd(foe.idle[0],foe.idle[1]);banner('시작!','','#ffffff',0.8)}}
   else if(st==='fight'){
-   if(!P.anim&&(hit('right')||hit('b'))&&P.cd<=0&&!shieldKey){P.anim={k:'slash',t:0,dur:0.32,done:false};P.cd=0.42;sfx('swing')}
    if(!P.anim&&hit('special')&&P.gauge>=100)startSpecial();
-   if(P.anim){P.anim.t+=dt;var a=P.anim;if(a.k==='slash'){if(!a.done&&a.t>=0.13){a.done=true;resolveHit()}if(a.t>=a.dur)P.anim=null}else updSpecial(dt)}
-   if(!(P.anim&&P.anim.k==='special'))updEnemy(dt);
-   if(E.hp<=0){st='ko';stT=2.4;E.st='down';stats.won++;var bonus=1000*(round+1)+Math.round(P.hp*5);score+=bonus;for(var k=0;k<5;k++)boom(ex()+rnd(-40,40)*S(),by()+rnd(-60,40)*S(),rnd(25,45),k%2?'#ffd23f':'#ff7a3a');sfx('bigboom');banner('승리!','+'+bonus+'점','#ffd23f',2);P.anim=null}
-   else if(P.hp<=0){st='lose';stT=1.8;boom(px(),by(),50);sfx('bigboom');banner('으앗!','','#ff8a8a',1.5)}}
-  else if(st==='ko'){stT-=dt;E.alpha=clamp(stT/1.4,0,1);if(stT<=0){round++;if(round>=FOES.length)finish(true);else{P.hp=Math.min(100,P.hp+40);startRound()}}}
+   if(P.anim){var a=P.anim;a.t+=dt;if(a.k==='slash'){if(!a.done&&a.t>=(a.heavy?0.2:0.13)){a.done=true;resolveHit(a.heavy)}if(a.t>=a.dur)P.anim=null}else updSpecial(dt)}
+   if(!(P.anim&&P.anim.k==='special')){updEnemy(dt);updShots(dt)}
+   if(foe.phase&&!phaseDone&&E.hp>0&&E.hp<=E.max*0.5){phaseDone=true;E.rage=true;flash=0.5;flashCol=foe.frame;banner('⚡ '+foe.name+' 파워 업!','더 빨라져요! 침착하게!','#ff9a3c',1.6);sfx('warn');if(E.st==='idle')E.t=Math.min(E.t,0.6)}
+   if(E.hp<=0){st='ko';stT=2.4;E.st='down';shots=[];stats.won++;var bonus=1000*(round+1)+Math.round(P.hp*5);score+=bonus;for(var k=0;k<5;k++)boom(ex()+rnd(-40,40)*S(),by()+rnd(-60,40)*S(),rnd(25,45),k%2?'#ffd23f':'#ff7a3a');sfx('bigboom');banner('승리!','+'+bonus+'점','#ffd23f',2);P.anim=null;retryN=0}
+   else if(P.hp<=0){st='lose';stT=1.8;shots=[];boom(px(),by(),50);sfx('bigboom');banner('으앗!','','#ff8a8a',1.5)}}
+  else if(st==='ko'){stT-=dt;E.alpha=clamp(stT/1.4,0,1);if(stT<=0){round++;if(round>=FOES.length)finish(true);else{P.hp=Math.min(100,P.hp+DF.heal);P.stam=100;startRound()}}}
   else if(st==='lose'){stT-=dt;if(stT<=0)finish(false)}
+  if(hintT>0)hintT-=dt;
   if(P.desT>0)P.desT-=dt;
   var special=P.anim&&P.anim.k==='special';
-  P.d=lerp(P.d,(special||P.desT>0)?1:0,Math.min(1,dt*(special?4:2)));
+  P.d=lerp(P.d,(special||P.desT>0||P.charging)?1:0,Math.min(1,dt*(special?4:2)));
   P.su=lerp(P.su,P.shield?1:0,Math.min(1,dt*18));
-  var ta=-0.5;if(P.anim&&P.anim.k==='slash'){var p=P.anim.t/P.anim.dur;ta=p<0.4?lerp(-0.5,-1.7,p/0.4):lerp(-1.7,0.9,Math.min(1,(p-0.4)/0.25))}else if(special){ta=P.anim.t<0.9?-1.4:(P.anim.hits%2?0.9:-1.5)}else if(P.shield)ta=0.4;
+  var ta=-0.5;if(P.anim&&P.anim.k==='slash'){var p=P.anim.t/P.anim.dur;ta=p<0.4?lerp(-0.5,-1.7,p/0.4):lerp(-1.7,0.9,Math.min(1,(p-0.4)/0.25))}else if(special){ta=P.anim.t<0.9?-1.4:(P.anim.hits%2?0.9:-1.5)}else if(P.shield)ta=0.4;else if(P.charging)ta=-1.8;
   P.aim=lerp(P.aim,ta,Math.min(1,dt*(P.anim?30:12)));
-  var pdx=0;if(P.anim&&P.anim.k==='slash'&&P.anim.t<0.24)pdx=reach();else if(special&&P.anim.t>0.85)pdx=reach();
+  var pdx=0;if(P.anim&&P.anim.k==='slash'&&P.anim.t<(P.anim.heavy?0.32:0.24))pdx=reach();else if(special&&P.anim.t>0.85)pdx=reach();
+  if(P.dash>0)pdx-=Math.sin((0.4-P.dash)/0.4*Math.PI)*55*S();
   P.dx=lerp(P.dx,pdx,Math.min(1,dt*16));
   var edx=(E.st==='strike')?-reach():0;E.dx=lerp(E.dx,edx,Math.min(1,dt*18));
   setSp(P.gauge>=100?'💥<br>필살기!':'💥<br>필살기',P.gauge>=100&&st==='fight'?'sp ready':'sp dis')};
- function finish(win){done=true;setButtons([]);var nb=score>save.best.duel;if(win)sfx('win');else sfx('lose');result('duel',score,win?'🏆 모두 이겼어! 챔피언!':'아쉬워! 다시 도전해 보자!','<p class="sub">이긴 라운드: '+stats.won+' / '+FOES.length+' · 퍼펙트 가드: '+stats.perfect+'번</p>','<button class="big" data-act="start:duel" data-def="1">🔁 다시 결투</button><button class="btn2" data-act="menu">🎮 모드 선택</button>',nb)}
- o.draw=function(){var s=S(),g=gy();drawSpace(0.02,0);
-  // earth
+ function finish(win){done=true;setButtons([]);var nb=score>save.best.duel;if(win)sfx('win');else sfx('lose');
+  var btns;
+  if(win){duelRetry=null;btns='<button class="big" data-act="start:duel" data-def="1">🔁 다시 결투</button><button class="btn2" data-act="menu">🎮 모드 선택</button>'}
+  else{duelRetry={round:round,score:score,stats:{perfect:stats.perfect,won:stats.won,dodge:stats.dodge},diff:DK,n:Math.min(3,retryN+1)};
+   btns='<button class="big" data-act="dretry" data-def="1">🔁 '+(round+1)+'라운드부터 다시</button><button class="btn2" data-act="start:duel">⏮ 처음부터</button><button class="btn2" data-act="menu">🎮 모드 선택</button>'}
+  result('duel',score,win?'🏆 모두 이겼어! 챔피언!':'아쉬워! 다시 도전해 보자!','<p class="sub">'+DF.n+' · 이긴 라운드: '+stats.won+' / '+FOES.length+' · 퍼펙트 가드: '+stats.perfect+'번 · 회피: '+(stats.dodge||0)+'번</p>',btns,nb)}
+ function ring(cxp,cyp,p,col0,col1,s,label,labCol){var r0=42*s+10,R=r0+120*s*p,now=p<=0.3;
+  cx.save();cx.lineWidth=6;cx.strokeStyle=now?col1:col0;cx.shadowColor=cx.strokeStyle;cx.shadowBlur=14;cx.beginPath();cx.arc(cxp,cyp,R,0,7);cx.stroke();cx.shadowBlur=0;cx.lineWidth=3;cx.strokeStyle='rgba(255,255,255,.9)';cx.beginPath();cx.arc(cxp,cyp,r0,0,7);cx.stroke();cx.restore();
+  if(label)txt(label,ex()+E.dx,oy()-132*s,Math.min(22,W/18),labCol||col0,'center','middle')}
+ o.draw=function(){var s=S()*(foe.big||1),g=gy();drawSpace(0.02,0);
   var er=Math.max(W,H)*0.5,eg=cx.createRadialGradient(W*0.5,g+er*0.55,er*0.6,W*0.5,g+er*0.6,er*1.05);eg.addColorStop(0,'rgba(60,140,255,.0)');eg.addColorStop(0.85,'rgba(80,170,255,.35)');eg.addColorStop(1,'rgba(80,170,255,0)');cx.fillStyle=eg;cx.fillRect(0,0,W,H);
   var fg=cx.createLinearGradient(0,g,0,H);fg.addColorStop(0,'#2a3a66');fg.addColorStop(1,'#0b1024');cx.fillStyle=fg;cx.fillRect(0,g,W,H-g);
   cx.strokeStyle='rgba(120,200,255,.35)';cx.lineWidth=1;for(var k=1;k<8;k++){var yy=g+k*k*4;if(yy>H)break;cx.beginPath();cx.moveTo(0,yy);cx.lineTo(W,yy);cx.stroke()}for(k=-10;k<=10;k++){cx.beginPath();cx.moveTo(W/2+k*40,g);cx.lineTo(W/2+k*160,H);cx.stroke()}
   cx.strokeStyle='#7fe8ff';cx.lineWidth=2;cx.beginPath();cx.moveTo(0,g);cx.lineTo(W,g);cx.stroke();
-  var foeM=M(foe,{flip:true,aim:E.aim,saber:1,saberCol:'#ffb02e',d:foe.d||0,boost:E.st==='strike'?1:0.15,alpha:E.alpha});
+  var s0=S();
+  if(E.rage){cx.save();cx.globalAlpha=0.35+0.15*Math.sin(T*8);var rg=cx.createRadialGradient(ex(),by(),10,ex(),by(),120*s0);rg.addColorStop(0,hexA(foe.frame,0.8));rg.addColorStop(1,hexA(foe.frame,0));cx.fillStyle=rg;cx.beginPath();cx.arc(ex(),by(),120*s0,0,7);cx.fill();cx.restore()}
+  if(E.st==='counter'){cx.save();cx.globalAlpha=0.45+0.2*Math.sin(T*10);cx.strokeStyle='#5fb0ff';cx.shadowColor='#5fb0ff';cx.shadowBlur=18;cx.lineWidth=5;cx.beginPath();cx.arc(ex()+E.dx,by(),70*s0,0,7);cx.stroke();cx.restore();txt('반격 자세! 기다려!',ex()+E.dx,oy()-132*s0,Math.min(20,W/20),'#7fb8ff','center','middle')}
+  var foeM=M(foe,{flip:true,aim:E.aim,saber:1,saberCol:E.kind==='heavy'&&(E.st==='tele')?'#ff8a2e':E.kind==='unblock'&&E.st==='tele'?'#ff2040':'#ffb02e',d:foe.d||0,boost:E.st==='strike'?1:0.15,alpha:E.alpha});
   if(st!=='ko'||E.alpha>0)drawMecha(cx,ex()+E.dx,oy(),s,foeM);
-  if(E.st==='stun'){for(var q=0;q<3;q++){var an=T*5+q*2.09;txt('★',ex()+E.dx+Math.cos(an)*22*s,oy()-100*s+Math.sin(an)*8*s,16,'#ffe066','center','middle')}txt('기절!',ex()+E.dx,oy()-128*s,18,'#ffe066','center','middle')}
-  drawMecha(cx,px()+P.dx,oy(),s,M(UNI,{d:P.d,aim:P.aim,saber:1,shieldUp:P.su,boost:P.dx>10?1:0.15}));
-  if(st==='fight'&&E.st==='tele'){var p=clamp(E.t/E.tele,0,1),cxp=px()+P.dx,cyp=by(),r0=42*s+10,R=r0+120*s*p,now=E.t<=0.36;
-   cx.save();cx.lineWidth=6;cx.strokeStyle=now?'#ffe066':'#ff3b5c';cx.shadowColor=cx.strokeStyle;cx.shadowBlur=14;cx.beginPath();cx.arc(cxp,cyp,R,0,7);cx.stroke();cx.shadowBlur=0;cx.lineWidth=3;cx.strokeStyle='rgba(255,255,255,.9)';cx.beginPath();cx.arc(cxp,cyp,r0,0,7);cx.stroke();cx.restore();
-   txt(now?'지금 실드!':'!',ex()+E.dx,oy()-130*s,now?22:34,now?'#ffe066':'#ff3b5c','center','middle')}
+  if(E.st==='stun'){for(var q=0;q<3;q++){var an=T*5+q*2.09;txt('★',ex()+E.dx+Math.cos(an)*22*s0,oy()-100*s0+Math.sin(an)*8*s0,16,'#ffe066','center','middle')}txt('기절! 지금 공격!',ex()+E.dx,oy()-128*s0,Math.min(18,W/22),'#ffe066','center','middle')}
+  cx.save();if(P.dodge>0)cx.globalAlpha=0.55;drawMecha(cx,px()+P.dx,oy(),s0,M(UNI,{d:P.d,aim:P.aim,saber:1,shieldUp:P.su,boost:P.dx>10||P.dash>0?1:0.15}));cx.restore();
+  if(P.charging&&!P.anim){cx.save();cx.globalAlpha=0.5+0.3*Math.sin(T*20);cx.strokeStyle='#ffd23f';cx.shadowColor='#ffd23f';cx.shadowBlur=20;cx.lineWidth=4;cx.beginPath();cx.arc(px()+P.dx,by(),60*s0,0,7);cx.stroke();cx.restore();txt('⚡ 놓으면 강베기!',px()+P.dx,oy()-135*s0,Math.min(18,W/22),'#ffe066','center','middle')}
+  for(var i=0;i<shots.length;i++){var sh=shots[i];if(sh.delay>0){cx.save();cx.globalAlpha=0.6+0.4*Math.sin(T*20);cx.fillStyle=sh.col;cx.beginPath();cx.arc(ex()-50*s0,sh.y,12*s0,0,7);cx.fill();cx.restore();continue}
+   cx.save();cx.shadowColor=sh.col;cx.shadowBlur=16;cx.strokeStyle=sh.col;cx.lineWidth=8;cx.lineCap='round';cx.beginPath();cx.moveTo(sh.x,sh.y);cx.lineTo(sh.x+46*s0,sh.y);cx.stroke();cx.strokeStyle='#fff';cx.lineWidth=3;cx.beginPath();cx.moveTo(sh.x,sh.y);cx.lineTo(sh.x+46*s0,sh.y);cx.stroke();cx.restore()}
+  if(st==='fight'&&(E.st==='tele'||E.st==='windshot')){var p=clamp(E.t/E.tele,0,1),cxp=px()+P.dx,cyp=by(),kd=E.kind;
+   if(E.st==='windshot')ring(cxp,cyp,p,'#4fa8ff','#9fe0ff',s0,'🔵 빔! 막거나 피하기','#9fe0ff');
+   else if(kd==='heavy')ring(cxp,cyp,p,'#ff9a2e','#ffe066',s0,'💪 강공격!','#ffb85a');
+   else if(kd==='unblock')ring(cxp,cyp,p,'#ff2040','#ff7a90',s0,'🔴 못 막아! 회피!','#ff6080');
+   else ring(cxp,cyp,p,'#ff3b5c','#ffe066',s0,p<=0.3?'지금 실드!':'!',p<=0.3?'#ffe066':'#ff3b5c')}
+  if(st==='fight'&&E.st==='feintback')txt('속임수! 기다려!',px(),by()-80*s0,Math.min(22,W/18),'#e0b0ff','center','middle');
   var bw=Math.min(W*0.42,300);
-  txt('유니콘',10,6,15,'#bfe9ff');gauge(10,26,bw,16,P.hp/100,'#3fa8ff',Math.ceil(P.hp)+'',false);gauge(10,46,bw*0.8,12,P.gauge/100,'#ff2d55',P.gauge>=100?'필살기 OK!':'필살 게이지',P.gauge>=100);
-  txt(foe.name,W-10,6,15,'#ffc2c2','right');gauge(W-10-bw,26,bw,16,E.hp/E.max,'#ff4060',Math.ceil(E.hp)+'',false);
-  txt((round+1)+'R / '+FOES.length,W/2,6,15,'#ffe066','center');txt('점수 '+score.toLocaleString(),W/2,62,14,'#fff','center');
-  if(round===0&&st==='fight')txt('빨간 원이 작아지면 🛡 실드! 기절하면 ⚔️ 공격!',W/2,g+12,Math.min(16,W/26),'#fff','center')};
+  txt('유니콘',10,6,15,'#bfe9ff');gauge(10,26,bw,16,P.hp/100,'#3fa8ff',Math.ceil(P.hp)+'',false);
+  gauge(10,46,bw*0.8,12,P.gauge/100,'#ff2d55',P.gauge>=100?'필살기 OK!':'필살 게이지',P.gauge>=100);
+  gauge(10,62,bw*0.8,10,P.stam/100,P.stamLock>0?'#888':'#7fe8ff',P.stamLock>0?'실드 쉬는 중':'실드 힘',false);
+  txt(foe.name+(E.rage?' ⚡':''),W-10,6,15,'#ffc2c2','right');gauge(W-10-bw,26,bw,16,E.hp/E.max,'#ff4060',Math.ceil(E.hp)+'',false);
+  txt((round+1)+'R / '+FOES.length,W/2,6,15,'#ffe066','center');txt('점수 '+score.toLocaleString(),W/2,80,14,'#fff','center');
+  var ht='';
+  if(hintT>0&&hint)ht=hint;
+  else if(round===0&&st==='fight')ht='노란 원이 되면 🛡 실드! 기절하면 ⚔️ 공격!';
+  else if(round===1&&st==='fight')ht='⚔️ 공격을 꾹 누르면 ⚡강베기!';
+  if(ht)txt(ht,W/2,100,Math.min(16,W/26),'#fff','center')};
+ o.info=function(){return {round:round,name:foe.name,st:st,est:E.st,kind:E.kind,php:P.hp,ehp:E.hp,stam:P.stam,gauge:P.gauge,diff:DK,shots:shots.length,rage:E.rage}};
  return o};
 
 /* ===== 3. Gunpla Builder & Firing Range ===== */
@@ -707,13 +795,15 @@ function menuHtml(){var h='<div class="panel"><h1>🦄 유니콘 건담<br><span
  MODES.forEach(function(m){var key=m[0]==='build'?'range':m[0];var b=save.best[key];h+='<button class="mode" data-act="info:'+m[0]+'"><span class="mi">'+m[1]+'</span><b>'+m[2]+'</b><small>'+m[3]+'</small><em>'+(b?'최고 '+b.toLocaleString()+'점':'처음 도전!')+'</em></button>'});
  return h+'</div><a class="back" href="/">← 나두게임즈로 돌아가기</a><p class="tiny">비공식 팬 게임 · 만든 곳: 나두Ai</p></div>'}
 var INFO={shoot:['🚀 유니콘 각성 슈팅',['빔 매그넘은 저절로 쏴져요!','손가락으로 끌거나 ← → ↑ ↓ 키로 움직여요.','적을 부수고 💠 코어를 모으면 NT-D 게이지가 차요.','게이지가 가득 차면 <b>NT-D</b> 버튼(스페이스)! 디스트로이 모드로 변신해요.','변신해서 적을 부수면 💚 각성 게이지가 차요. 가득 차면 <b>초록 각성</b> 필살 빔!','보스가 나오면 빨간 점선을 피해요!','보스는 모두 '+BOSSES.length+'종류! 하나씩 차례로 나와요.']],
- duel:['⚔️ 빔 사벨 결투',['상대가 칼을 들면 빨간 원이 작아져요.','원이 노랗게 변할 때 🛡 <b>실드</b>! 딱 맞으면 ✨퍼펙트 가드!','퍼펙트 가드를 하면 상대가 기절해요. 그때 ⚔️ <b>공격</b>하면 반격 대성공!','게이지가 가득 차면 💥 <b>필살기</b>로 디스트로이 연속 베기!','키보드: ← 또는 J 실드 · → 또는 K 공격 · 스페이스 필살기']],
+ duel:['⚔️ 빔 사벨 결투',['상대가 공격하면 원이 작아져요. <b>노란 원</b>이 될 때 🛡 <b>실드</b>! 딱 맞으면 ✨퍼펙트 가드, 상대 기절!','기절하면 ⚔️ <b>공격</b>! ⚔️를 <b>꾹 눌렀다 놓으면</b> ⚡강베기! 막는 상대도 뚫어요.','💪 <b>주황 강공격</b>은 오래 모아요. 막으면 실드 힘이 줄어요.','🔴 <b>빨간 공격</b>은 실드로 못 막아요! 💨 <b>회피</b>!','🔵 <b>빔</b>은 실드로 막거나 회피로 피해요. 🎭 <b>속임수!</b>가 뜨면 기다렸다가 실드!','🔵 <b>반격 자세</b>일 때 공격하면 당해요. 기다리거나 ⚡강베기!','실드는 계속 누르고 있으면 힘이 줄어요. 떼면 다시 차요.','게이지가 가득 차면 💥 <b>필살기</b>! 져도 그 라운드부터 다시 할 수 있어요.','키보드: ← 실드 · ↑ 회피 · → 공격(꾹) · 스페이스 필살기']],
+
  run:['🌌 콜로니 부스터 러닝',['▲ ▼ 버튼, 위아래로 밀기, ↑ ↓ 키로 줄을 바꿔요.','운석과 빨간 레이저를 피해요. ⚠ 표시가 먼저 나와요!','💠 코어를 모으면 게이지가 차요.','가득 차면 <b>변신 질주</b>(스페이스)! 무적으로 다 부숴요!']]};
 function openMenu(){go('menu');setButtons([]);showOv(menuHtml())}
-function openInfo(m){if(m==='build'){openBuild();return}var inf=INFO[m];var h='<div class="panel"><h2>'+inf[0]+'</h2><ul class="howto">';inf[1].forEach(function(l){h+='<li>👉 '+l+'</li>'});h+='</ul><div class="row"><button class="big" data-act="start:'+m+'" data-def="1">▶ 시작!</button><button class="btn2" data-act="menu">◀ 뒤로</button></div></div>';showOv(h)}
+function openInfo(m){if(m==='build'){openBuild();return}if(m==='duel'){openDuelInfo();return}var inf=INFO[m];var h='<div class="panel"><h2>'+inf[0]+'</h2><ul class="howto">';inf[1].forEach(function(l){h+='<li>👉 '+l+'</li>'});h+='</ul><div class="row"><button class="big" data-act="start:'+m+'" data-def="1">▶ 시작!</button><button class="btn2" data-act="menu">◀ 뒤로</button></div></div>';showOv(h)}
+function openDuelInfo(){var inf=INFO.duel,cur=duelDiff();var h='<div class="panel"><h2>'+inf[0]+'</h2><ul class="howto">';inf[1].forEach(function(l){h+='<li>👉 '+l+'</li>'});h+='</ul><p class="sub" style="margin-top:10px">난이도를 골라 봐!</p><div class="row">';[['easy','😊 쉬움'],['normal','🙂 보통'],['hard','🔥 어려움']].forEach(function(d){h+='<button class="btn2 dfb'+(cur===d[0]?' sel':'')+'" data-act="ddiff:'+d[0]+'">'+d[1]+(cur===d[0]?' ✓':'')+'</button>'});h+='</div><div class="row"><button class="big" data-act="start:duel" data-def="1">▶ 시작!</button><button class="btn2" data-act="menu">◀ 뒤로</button></div></div>';showOv(h)}
 function startMode(m){hideOv();go(m)}
 $('ov').addEventListener('click',function(e){var b=e.target.closest('[data-act]');if(!b)return;ac();var a=b.getAttribute('data-act').split(':');sfx('click');
- if(a[0]==='menu')openMenu();else if(a[0]==='info')openInfo(a[1]);else if(a[0]==='start')startMode(a[1]);else if(a[0]==='build')openBuild();
+ if(a[0]==='menu')openMenu();else if(a[0]==='info')openInfo(a[1]);else if(a[0]==='start'){if(a[1]==='duel')duelRetry=null;startMode(a[1])}else if(a[0]==='ddiff'){save.duelDiff=a[1];persist();openDuelInfo()}else if(a[0]==='dretry')startMode('duel');else if(a[0]==='build')openBuild();
  else if(a[0]==='pick')pickPart(a[1],a[2]);
  else if(a[0]==='unit')pickUnit(a[1]);
  else if(a[0]==='tgl'){if(scene&&scene.name==='build'){scene.td=scene.td?0:1;b.textContent=scene.td?'⚪ 원래대로 보기':'🔴 빛나게 보기';if(scene.td){sfx('trans');flash=0.4;flashCol='#fff'}}}
