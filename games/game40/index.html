@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>나두 이탈리아 여행: 쇼핑 이탈리아어 - 나두Ai</title>
+<meta name="description" content="이탈리아 여행처럼 슈퍼마켓과 카페를 돌며 이탈리아어를 배우는 튜토리얼 게임. 그림·단어 맞히기, 듣고 고르기, 대화 선택, 틀린 단어 복습.">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🇮🇹</text></svg>">
+<link rel="canonical" href="https://robingames.vercel.app/games/game40/">
+<script src="/counter.js" defer></script>
+<script src="./data.js"></script>
+<style>
+:root { --ink:#1f2a37; --muted:#5b6775; --line:#e3e8ee; --accent:#0f9d8a; --accent-d:#0b7a6b; --accent-l:#e6f7f4; --sun:#fff4d6; --bad:#e5484d; --bad-l:#fdecec; --ok:#1f9d55; }
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin:0; background:#fff; color:var(--ink); font-family:"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif; line-height:1.45; }
+button { font-family:inherit; cursor:pointer; touch-action:manipulation; }
+.wrap { width:100%; max-width:560px; margin:0 auto; padding:max(8px, env(safe-area-inset-top)) 14px max(24px, env(safe-area-inset-bottom)); }
+.top { display:flex; align-items:center; gap:8px; padding:6px 0 10px; }
+.top h1 { flex:1; margin:0; font-size:18px; line-height:1.3; word-break:keep-all; }
+.top h1 small { display:block; font-size:13px; color:var(--accent-d); font-weight:700; }
+.btn { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:48px; padding:8px 14px; border:2px solid var(--line); border-radius:14px; background:#fff; color:var(--ink); font-size:16px; font-weight:700; text-decoration:none; }
+.btn:active { transform:translateY(1px); }
+.btn.pri { background:var(--accent); border-color:var(--accent); color:#fff; }
+.btn.pri:disabled { opacity:.45; cursor:default; }
+.btn.sm { min-height:40px; font-size:14px; padding:6px 10px; }
+.card { border:2px solid var(--line); border-radius:18px; padding:14px; margin:12px 0; background:#fff; }
+.card.tint { background:var(--accent-l); border-color:#bfe9e2; }
+h2 { font-size:20px; margin:6px 0 8px; word-break:keep-all; }
+p { word-break:keep-all; }
+.muted { color:var(--muted); font-size:14px; }
+.places { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.place { position:relative; text-align:left; border:2px solid var(--line); border-radius:18px; padding:12px; background:#fff; min-height:128px; display:flex; flex-direction:column; gap:4px; color:var(--ink); }
+.place .em { font-size:38px; line-height:1; }
+.place b { font-size:16px; }
+.place small { color:var(--muted); font-size:13px; }
+.place.open { border-color:var(--accent); box-shadow:0 3px 0 #bfe9e2; }
+.place.locked { background:#f5f7f9; color:#8a94a0; }
+.place .stamp { position:absolute; top:8px; right:8px; font-size:26px; transform:rotate(-12deg); }
+.badge { display:inline-block; font-size:12px; font-weight:800; padding:1px 7px; border-radius:999px; background:#fff4c2; color:#8a6100; border:1px solid #f1d36b; vertical-align:middle; }
+.prog { height:10px; background:#eef1f4; border-radius:999px; overflow:hidden; margin:6px 0 10px; }
+.prog i { display:block; height:100%; background:var(--accent); width:0; transition:width .25s; }
+.stageline { display:flex; justify-content:space-between; font-size:14px; color:var(--muted); font-weight:700; }
+.q { text-align:center; padding:14px 10px; border-radius:18px; background:var(--accent-l); margin:8px 0 12px; }
+.q .big { font-size:30px; font-weight:800; letter-spacing:.2px; }
+.q .emoji { font-size:72px; line-height:1.1; }
+.q .say { margin-top:8px; }
+.speaker { border:2px solid var(--accent); background:#fff; color:var(--accent-d); border-radius:999px; min-height:44px; padding:6px 14px; font-size:16px; font-weight:800; }
+.opts { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.opts.one { grid-template-columns:1fr; }
+.opt { min-height:76px; border:2px solid var(--line); border-radius:16px; background:#fff; font-size:17px; font-weight:700; color:var(--ink); padding:8px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; word-break:keep-all; }
+.opt .em { font-size:40px; line-height:1.1; }
+.opt small { font-weight:600; color:var(--muted); font-size:13px; }
+.opt.ok { border-color:var(--ok); background:#e9f8ef; }
+.opt.bad { border-color:var(--bad); background:var(--bad-l); }
+.opt:disabled { opacity:1; }
+.shelf { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+.shelf .opt { min-height:96px; position:relative; }
+.shelf .lab { font-size:14px; color:var(--accent-d); font-weight:800; }
+.shelf .cnt { position:absolute; top:4px; right:6px; background:var(--accent); color:#fff; border-radius:999px; min-width:24px; height:24px; font-size:14px; line-height:24px; text-align:center; }
+.basket { margin:10px 0; padding:10px; border:2px dashed #bfe9e2; border-radius:14px; min-height:52px; font-size:24px; }
+.basket span { display:inline-block; margin-right:2px; }
+.money { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin:8px 0; }
+.coin { width:64px; height:64px; border-radius:50%; border:3px solid #d9a520; background:#ffe58a; font-weight:800; font-size:16px; color:#6b4b00; }
+.note { width:84px; height:52px; border-radius:8px; border:3px solid #6aa7d8; background:#d9ecfb; font-weight:800; font-size:16px; color:#1d4f78; }
+.paid { font-size:22px; font-weight:800; text-align:center; }
+.bubble { border:2px solid var(--line); border-radius:16px 16px 16px 4px; padding:10px 12px; margin:8px 0; background:#f7f9fb; }
+.bubble .who { font-size:13px; color:var(--muted); font-weight:700; }
+.bubble .it { font-size:20px; font-weight:800; }
+.fb { margin-top:12px; border-radius:16px; padding:12px; border:2px solid var(--line); }
+.fb.ok { border-color:var(--ok); background:#f1fbf4; }
+.fb.bad { border-color:var(--bad); background:#fff6f6; }
+.fb .it { font-size:20px; font-weight:800; }
+.fb .pr { color:var(--accent-d); font-weight:700; }
+.fb .nx { width:100%; margin-top:10px; }
+.row { display:flex; gap:8px; flex-wrap:wrap; }
+.row .btn { flex:1 1 40%; }
+.passport { display:flex; gap:10px; flex-wrap:wrap; }
+.passport .ps { flex:1 1 40%; border:2px dashed var(--line); border-radius:14px; padding:10px; text-align:center; font-weight:700; }
+.passport .ps.got { border-style:solid; border-color:var(--accent); background:var(--accent-l); }
+.passport .ps .em { font-size:34px; display:block; }
+.words { width:100%; border-collapse:collapse; font-size:15px; }
+.words td { border-bottom:1px solid var(--line); padding:7px 4px; vertical-align:top; }
+.words td:first-child { font-weight:800; }
+footer { margin-top:22px; text-align:center; font-size:13px; color:var(--muted); }
+footer a { color:var(--accent-d); }
+.shake { animation:sh .3s; }
+@keyframes sh { 25%{transform:translateX(-4px)} 75%{transform:translateX(4px)} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a class="btn sm" href="/" aria-label="나두게임즈 홈">🏠</a>
+    <h1>나두 이탈리아 여행 <small>쇼핑 이탈리아어 · 튜토리얼</small></h1>
+    <button class="btn sm" id="muteBtn" aria-label="소리 켜기/끄기">🔊</button>
+  </div>
+  <main id="app"></main>
+  <footer>
+    <a href="https://language-study-snowy.vercel.app/notes?lang=it" target="_blank" rel="noopener">📘 나두랭귀지 이탈리아어 노트 보기</a><br>
+    <a href="/">← 나두게임즈로 돌아가기</a><br>
+    만든 곳: 나두Ai
+  </footer>
+</div>
+<script>
+(function () {
+  'use strict';
+  var D = window.IT_DATA;
+  var NOTES = 'https://language-study-snowy.vercel.app/notes?lang=it';
+  var KEY = 'nadoo_it_trip_v1';
+  var app = document.getElementById('app');
+
+  // ---------- 저장 ----------
+  var save = { stamps: {}, best: {}, muted: false };
+  try { var s = JSON.parse(localStorage.getItem(KEY) || '{}'); if (s && typeof s === 'object') { save.stamps = s.stamps || {}; save.best = s.best || {}; save.muted = !!s.muted; } } catch (e) {}
+  function persist() { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {} }
+
+  // ---------- 소리 ----------
+  var SLUG = {};
+  function slug(t) { return t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
+  var cur = null;
+  function speak(text) {
+    if (save.muted || !text) return;
+    try { if (cur) { cur.pause(); } } catch (e) {}
+    var a = new Audio('./audio/' + slug(text) + '.mp3');
+    cur = a;
+    var p = a.play();
+    if (p && p.catch) p.catch(function () { tts(text); });
+    a.onerror = function () { tts(text); };
+  }
+  function tts(text) {
+    try { if (!window.speechSynthesis) return; var u = new SpeechSynthesisUtterance(text); u.lang = 'it-IT'; u.rate = 0.9; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {}
+  }
+  var muteBtn = document.getElementById('muteBtn');
+  function syncMute() { muteBtn.textContent = save.muted ? '🔇' : '🔊'; }
+  muteBtn.addEventListener('click', function () { save.muted = !save.muted; persist(); syncMute(); });
+  syncMute();
+
+  // ---------- 유틸 ----------
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function pick(arr, n, except) { return shuffle(arr.filter(function (x) { return x !== except && (!except || x.id !== except.id); })).slice(0, n); }
+  function badge(w) { return w && w.learned ? ' <span class="badge">배운 단어 ⭐</span>' : ''; }
+  function byId(list, id) { for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i]; return null; }
+  var NUM = {}; D.NUMBERS.forEach(function (n) { NUM[n.n] = n; });
+
+  // 복습용 단어 카드: {key, it, pron, ko, emoji, audio, learned, ask(ko 질문), opts 생성}
+  function itemCard(it) { return { key: 'item:' + it.id, it: it.it, pron: it.pron, ko: it.ko, emoji: it.emoji, audio: it.say, learned: it.learned, kind: 'item', ref: it }; }
+  function drinkCard(d) { return { key: 'drink:' + d.id, it: d.it, pron: d.pron, ko: d.ko, emoji: d.emoji, audio: d.say, learned: d.learned, kind: 'drink', ref: d }; }
+  function phraseCard(p) { return { key: 'phrase:' + p.id, it: p.it, pron: p.pron, ko: p.ko, emoji: '💬', audio: p.it, learned: p.learned, kind: 'phrase', ref: p }; }
+  function numberCard(n) { return { key: 'num:' + n.n, it: n.it, pron: n.pron, ko: n.ko, emoji: '💶', audio: n.it, learned: n.learned, kind: 'num', ref: n }; }
+
+  // ---------- 장소·스테이지 정의 ----------
+  var PLACES = [
+    { id: 'super', em: '🛒', name: '슈퍼마켓', it: 'il Supermercato', open: true, stages: [
+      { id: 's1', name: '진열대 단어 맞히기', build: superShelf },
+      { id: 's2', name: '장보기 목록 채우기', build: superList },
+      { id: 's3', name: '계산대에서 돈 내기', build: superPay },
+      { id: 'rv', name: '틀린 단어 복습', review: true }
+    ] },
+    { id: 'bar', em: '☕', name: '카페', it: 'il Bar', open: true, stages: [
+      { id: 'b1', name: '바리스타 말 듣고 주문하기', build: barListen },
+      { id: 'b2', name: '카페 대화하기', build: barTalk },
+      { id: 'b3', name: '이탈리아 카페 문화 퀴즈', build: barCulture },
+      { id: 'rv', name: '틀린 단어 복습', review: true }
+    ] }
+  ];
+  var LOCKED = [
+    { em: '🏪', name: '시장·옷가게', it: 'il Mercato' },
+    { em: '🍝', name: '레스토랑', it: 'il Ristorante' },
+    { em: '🚆', name: '기차역·길 찾기', it: 'la Stazione' },
+    { em: '🏄', name: '바닷가·서핑샵', it: 'la Spiaggia' }
+  ];
+
+  // ---------- 문제 만들기 ----------
+  // q: { type:'choice', mode, prompt:{...}, answer(id), options:[{id,label,emoji,sub}], card, audio }
+  function choiceQ(card, pool, mode, n) {
+    var others = pick(pool.filter(function (c) { return c.key !== card.key && c.emoji !== card.emoji; }), (n || 4) - 1);
+    var opts = shuffle([card].concat(others));
+    return { type: 'choice', mode: mode, card: card, answer: card.key, options: opts };
+  }
+  function superShelf() {
+    var cards = D.ITEMS.map(itemCard);
+    var order = shuffle(cards).slice(0, 8);
+    return order.map(function (c, i) {
+      var mode = i % 3 === 1 ? 'listen' : (i % 3 === 2 ? 'pic' : 'word');
+      return choiceQ(c, cards, mode, 4);
+    });
+  }
+  function superList() {
+    return D.LISTS.map(function (l) { return { type: 'list', list: l }; });
+  }
+  function superPay() {
+    var qs = D.PRICES.map(function (p, i) { return { type: 'pay', price: p, listenOnly: i % 2 === 1 }; });
+    // 숫자 듣고 고르기 2문제
+    [4, 9, 20].forEach(function (n) {
+      var c = numberCard(NUM[n]);
+      qs.push(choiceQ(c, D.NUMBERS.map(numberCard), 'listen', 4));
+    });
+    return qs;
+  }
+  function barListen() {
+    var cards = D.DRINKS.map(drinkCard);
+    return shuffle(cards).slice(0, 7).map(function (c, i) { return choiceQ(c, cards, i % 2 ? 'word' : 'listen', 4); });
+  }
+  var TALKS = [
+    { barista: 'Buongiorno!', bko: '안녕하세요!', ask: '아침이야. 바리스타에게 인사해 보자.', answer: 'buongiorno', opts: ['buongiorno', 'buonanotte', 'grazie'], card: 'buongiorno' },
+    { barista: 'Che cosa desidera?', bko: '무엇을 드릴까요?', ask: '카푸치노 한 잔을 공손하게 주문해 보자.', answer: 'vorreicapp', opts: ['vorreicapp', 'quantocosta', 'ciao'], custom: { vorreicapp: { it: 'Vorrei un cappuccino, per favore.', pron: '보레이 운 깝뿌치노, 뻬르 파보레', ko: '카푸치노 한 잔 부탁해요.', learned: true } } },
+    { barista: 'Ecco il suo cappuccino.', bko: '카푸치노 나왔습니다.', ask: '가격을 물어보자.', answer: 'quantocosta', opts: ['quantocosta', 'hofame', 'arrivederci'], card: 'quantocosta' },
+    { barista: 'Un euro e venti.', bko: '1유로 20센트예요.', ask: '계산서(영수증)를 부탁해 보자.', answer: 'ilconto', opts: ['ilconto', 'hosete', 'miscus'], card: 'ilconto' },
+    { barista: 'Ecco il conto.', bko: '여기 계산서요.', ask: '고맙다고 인사해 보자.', answer: 'grazie', opts: ['grazie', 'buonasera', 'noncapisco'], card: 'grazie' },
+    { barista: 'Prego! Buona giornata!', bko: '천만에요! 좋은 하루 보내세요!', ask: '헤어질 때 인사를 골라 보자.', answer: 'arrivederci', opts: ['arrivederci', 'quantocosta', 'piano'], card: 'arrivederci' },
+    { barista: 'Buonasera! Che cosa desidera?', bko: '안녕하세요! 무엇을 드릴까요?', ask: '저녁이야. 친구와 들른 카페에서 먼저 인사하고, 오렌지 생주스를 주문하고 싶어. 뭐라고 할까?', answer: 'buonasera', opts: ['buonasera', 'grazie', 'vabene'], card: 'buonasera' }
+  ];
+  function talkOpt(t, id) {
+    if (t.custom && t.custom[id]) { var c = t.custom[id]; return { id: id, it: c.it, pron: c.pron, ko: c.ko, learned: c.learned, card: { key: 'phrase:' + id, it: c.it, pron: c.pron, ko: c.ko, emoji: '💬', audio: c.it, learned: c.learned, kind: 'phrase' } }; }
+    var p = byId(D.PHRASES, id);
+    return { id: id, it: p.it, pron: p.pron, ko: p.ko, learned: p.learned, card: phraseCard(p) };
+  }
+  function barTalk() { return TALKS.map(function (t) { return { type: 'talk', talk: t }; }); }
+  var CULTURE = [
+    { q: '이탈리아 카페(bar)에서 커피를 서서 마시면?', opts: ['앉아서 마실 때보다 싸다', '앉아서 마실 때보다 비싸다', '서서 마시면 안 된다'], answer: 0, why: '카운터(al banco)에 서서 마시면 기본 가격이고, 테이블(al tavolo)에 앉으면 서비스 요금이 붙어 더 비싸지는 곳이 많아요.', audio: 'Un caffè al banco.' },
+    { q: '이탈리아 사람들이 카푸치노를 주로 마시는 때는?', opts: ['아침', '저녁 식사 후', '밤에만'], answer: 0, why: '카푸치노는 보통 아침 식사(colazione) 때 크루아상(cornetto)과 함께 마셔요. 점심·저녁 식사 뒤에는 에스프레소(caffè)를 즐겨요.', audio: 'Un cappuccino e un cornetto.' },
+    { q: '이탈리아 카페에서 그냥 "un caffè"라고 주문하면?', opts: ['에스프레소가 나온다', '아메리카노가 나온다', '카페라테가 나온다'], answer: 0, why: '이탈리아에서 caffè는 에스프레소예요. 계산은 자리에 앉기 전에 계산대(cassa)에서 먼저 하는 곳도 많아요.', audio: 'Un caffè, per favore.' }
+  ];
+  function barCulture() { return CULTURE.map(function (c) { return { type: 'culture', cul: c }; }); }
+
+  // ---------- 진행 상태 ----------
+  var run = null; // { place, stageIdx, qs, qi, first, missed:{}, stageMissed:0, correct:0, total:0 }
+
+  function home() {
+    run = null;
+    var h = '<div class="card tint"><b>여권에 도장을 모아 보자! 🛂</b><p class="muted" style="margin:6px 0 0">장소를 골라 스테이지를 하나씩 깨면 여권 도장을 받아요. <span class="badge">배운 단어 ⭐</span> 표시는 이미 배운 표현이에요.</p></div>';
+    h += '<div class="places">';
+    PLACES.forEach(function (p) {
+      var got = !!save.stamps[p.id];
+      h += '<button class="place open" data-place="' + p.id + '"><span class="em">' + p.em + '</span><b>' + esc(p.name) + '</b><small>' + esc(p.it) + '</small><small>' + (got ? '도장 완료!' : '스테이지 ' + (p.stages.length - 1) + '개 + 복습') + '</small>' + (got ? '<span class="stamp">🛂</span>' : '') + '</button>';
+    });
+    LOCKED.forEach(function (p) {
+      h += '<div class="place locked" aria-disabled="true"><span class="em">' + p.em + '</span><b>' + esc(p.name) + '</b><small>' + esc(p.it) + '</small><small>🔒 곧 열려요</small></div>';
+    });
+    h += '</div>';
+    h += '<h2>🛂 내 여권</h2><div class="passport">';
+    PLACES.forEach(function (p) { var got = !!save.stamps[p.id]; h += '<div class="ps' + (got ? ' got' : '') + '"><span class="em">' + (got ? p.em : '⬜') + '</span>' + esc(p.name) + (got ? ' 도장' : '') + '</div>'; });
+    h += '</div>';
+    h += '<div class="row" style="margin-top:12px"><button class="btn" id="wordsBtn">📖 단어장 보기</button><a class="btn" href="' + NOTES + '" target="_blank" rel="noopener">📘 이탈리아어 노트</a></div>';
+    app.innerHTML = h;
+    app.querySelectorAll('[data-place]').forEach(function (b) { b.addEventListener('click', function () { placeIntro(b.getAttribute('data-place')); }); });
+    document.getElementById('wordsBtn').addEventListener('click', wordBook);
+  }
+
+  function placeIntro(pid) {
+    var p = byId(PLACES, pid);
+    var h = '<button class="btn sm" id="back">← 지도</button><h2>' + p.em + ' ' + esc(p.name) + ' <small class="muted">' + esc(p.it) + '</small></h2>';
+    h += '<div class="card">';
+    p.stages.forEach(function (st, i) { h += '<div style="padding:6px 0;border-bottom:1px solid var(--line)"><b>' + (st.review ? '🔁' : (i + 1) + '.') + '</b> ' + esc(st.name) + '</div>'; });
+    h += '</div><button class="btn pri" id="start" style="width:100%">시작하기 ▶</button>';
+    app.innerHTML = h;
+    document.getElementById('back').addEventListener('click', home);
+    document.getElementById('start').addEventListener('click', function () { startPlace(pid); });
+  }
+
+  function startPlace(pid) {
+    var p = byId(PLACES, pid);
+    run = { place: p, stageIdx: 0, missed: {}, correct: 0, total: 0, results: [] };
+    startStage(0);
+  }
+  function startStage(i) {
+    run.stageIdx = i;
+    var st = run.place.stages[i];
+    if (st.review) {
+      var keys = Object.keys(run.missed);
+      if (!keys.length) { run.results.push({ name: st.name, skip: true }); return finishPlace(); }
+      run.qs = keys.map(function (k) { return reviewQ(run.missed[k]); });
+      run.reviewRound = true;
+    } else {
+      run.qs = st.build();
+    }
+    run.qi = 0; run.stageMiss = 0; run.stageTotal = run.qs.length;
+    showQ();
+  }
+  function reviewQ(card) {
+    if (card.kind === 'item') return choiceQ(card, D.ITEMS.map(itemCard), 'word', 4);
+    if (card.kind === 'drink') return choiceQ(card, D.DRINKS.map(drinkCard), 'listen', 4);
+    if (card.kind === 'num') return choiceQ(card, D.NUMBERS.map(numberCard), 'word', 4);
+    // phrase: 이탈리아어 보고 뜻 고르기
+    var pool = D.PHRASES.map(phraseCard);
+    if (!pool.some(function (c) { return c.key === card.key; })) pool.push(card);
+    return choiceQ(card, pool, 'mean', 4);
+  }
+
+  function header() {
+    var st = run.place.stages[run.stageIdx];
+    var n = run.place.stages.length;
+    return '<div class="stageline"><span>' + run.place.em + ' ' + esc(run.place.name) + ' · ' + (st.review ? '🔁 ' : '스테이지 ' + (run.stageIdx + 1) + '/' + (n - 1) + ' ') + esc(st.name) + '</span><span>' + (run.qi + 1) + '/' + run.qs.length + '</span></div>' +
+      '<div class="prog"><i style="width:' + Math.round(run.qi / run.qs.length * 100) + '%"></i></div>';
+  }
+
+  function showQ() {
+    var q = run.qs[run.qi];
+    q.tries = 0;
+    if (q.type === 'choice') return renderChoice(q);
+    if (q.type === 'list') return renderList(q);
+    if (q.type === 'pay') return renderPay(q);
+    if (q.type === 'talk') return renderTalk(q);
+    if (q.type === 'culture') return renderCulture(q);
+  }
+
+  function speakerBtn(text, label) { return '<div class="say"><button class="speaker" data-say="' + esc(text) + '">🔊 ' + esc(label || '들어 보기') + '</button></div>'; }
+  function bindSay() { app.querySelectorAll('[data-say]').forEach(function (b) { b.addEventListener('click', function () { speak(b.getAttribute('data-say')); }); }); }
+
+  function renderChoice(q) {
+    var c = q.card, h = header(), prompt = '';
+    if (q.mode === 'word') {
+      prompt = '<div class="muted">이 단어는 어떤 그림일까?</div><div class="big" lang="it">' + esc(c.it) + '</div>' + badge(c) + speakerBtn(c.audio);
+      if (c.kind === 'num' || c.kind === 'phrase') prompt = prompt.replace('어떤 그림일까?', '무슨 뜻일까?');
+    } else if (q.mode === 'listen') {
+      prompt = '<div class="muted">잘 듣고 알맞은 것을 골라 봐 🔊</div><div class="big">👂 ???</div>' + speakerBtn(c.audio, '다시 듣기');
+    } else if (q.mode === 'pic') {
+      prompt = '<div class="muted">이 그림의 이탈리아어는?</div><div class="emoji">' + c.emoji + '</div>';
+    } else if (q.mode === 'mean') {
+      prompt = '<div class="muted">무슨 뜻일까?</div><div class="big" lang="it">' + esc(c.it) + '</div>' + badge(c) + speakerBtn(c.audio);
+    }
+    h += '<div class="q">' + prompt + '</div><div class="opts">';
+    q.options.forEach(function (o) {
+      var inner;
+      if (q.mode === 'word' && o.kind !== 'num' && o.kind !== 'phrase') inner = '<span class="em">' + o.emoji + '</span><small>' + esc(o.ko) + '</small>';
+      else if (q.mode === 'listen' && o.kind !== 'num') inner = '<span class="em">' + o.emoji + '</span><small>' + esc(o.ko) + '</small>';
+      else if (q.mode === 'pic') inner = '<span lang="it">' + esc(o.it) + '</span>';
+      else inner = '<span>' + esc(o.ko) + '</span>';
+      h += '<button class="opt" data-id="' + esc(o.key) + '">' + inner + '</button>';
+    });
+    h += '</div><div id="fb"></div>';
+    app.innerHTML = h;
+    bindSay();
+    if (q.mode === 'listen') speak(c.audio);
+    app.querySelectorAll('.opt').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var id = b.getAttribute('data-id');
+        if (id === q.answer) {
+          b.classList.add('ok');
+          app.querySelectorAll('.opt').forEach(function (x) { x.disabled = true; });
+          answered(q, q.tries === 0, c);
+        } else {
+          q.tries++;
+          b.classList.add('bad', 'shake'); b.disabled = true;
+          markMiss(c);
+          speak(c.audio);
+        }
+      });
+    });
+  }
+
+  function renderList(q) {
+    var l = q.list, basket = {};
+    var h = header() + '<div class="q"><div class="muted">장보기 목록대로 바구니에 담아 봐 🧺</div><div class="big" lang="it" style="font-size:22px">' + esc(l.it) + '</div>' + badge(l) + speakerBtn(l.audio) + '</div>';
+    h += '<div class="shelf">';
+    D.ITEMS.forEach(function (it) { h += '<button class="opt" data-item="' + it.id + '"><span class="em">' + it.emoji + '</span><span class="lab" lang="it">' + esc(it.it) + '</span><span class="cnt" hidden></span></button>'; });
+    h += '</div><div class="muted" style="margin-top:8px">바구니 (누르면 하나 빼요)</div><div class="basket" id="basket"></div>';
+    h += '<div class="row"><button class="btn" id="clr">비우기</button><button class="btn pri" id="ok">계산대로 ▶</button></div><div id="fb"></div>';
+    app.innerHTML = h;
+    bindSay(); speak(l.audio);
+    function draw() {
+      app.querySelectorAll('[data-item]').forEach(function (b) { var n = basket[b.getAttribute('data-item')] || 0; var c = b.querySelector('.cnt'); c.hidden = !n; c.textContent = n; });
+      var s = '';
+      Object.keys(basket).forEach(function (id) { var it = byId(D.ITEMS, id); for (var i = 0; i < basket[id]; i++) s += '<span data-rm="' + id + '">' + it.emoji + '</span>'; });
+      var bk = document.getElementById('basket');
+      bk.innerHTML = s || '<span class="muted" style="font-size:15px">아직 비어 있어요</span>';
+      bk.querySelectorAll('[data-rm]').forEach(function (x) { x.addEventListener('click', function () { var id = x.getAttribute('data-rm'); basket[id]--; if (!basket[id]) delete basket[id]; draw(); }); });
+    }
+    app.querySelectorAll('[data-item]').forEach(function (b) { b.addEventListener('click', function () { var id = b.getAttribute('data-item'); basket[id] = (basket[id] || 0) + 1; draw(); }); });
+    document.getElementById('clr').addEventListener('click', function () { basket = {}; draw(); });
+    document.getElementById('ok').addEventListener('click', function () {
+      var ok = true, ids = {};
+      Object.keys(l.need).forEach(function (k) { ids[k] = 1; }); Object.keys(basket).forEach(function (k) { ids[k] = 1; });
+      Object.keys(ids).forEach(function (k) { if ((l.need[k] || 0) !== (basket[k] || 0)) ok = false; });
+      var card = { key: 'list:' + l.id, it: l.it, pron: l.pron, ko: l.ko, emoji: '🧺', audio: l.audio, learned: l.learned, kind: 'phrase' };
+      if (ok) { document.getElementById('ok').disabled = true; answered(q, q.tries === 0, card); }
+      else {
+        q.tries++; markMiss(card);
+        var fb = document.getElementById('fb');
+        var want = Object.keys(l.need).map(function (k) { return byId(D.ITEMS, k).emoji + '×' + l.need[k]; }).join(' ');
+        fb.innerHTML = '<div class="fb bad">아직 목록과 달라요. 다시 보고 담아 봐! <span class="muted">(힌트: ' + want + ')</span></div>';
+      }
+    });
+    draw();
+  }
+
+  function renderPay(q) {
+    var p = q.price, paid = 0;
+    var h = header() + '<div class="q"><div class="muted">점원이 말한 금액만큼 돈을 내 봐 💶</div>' + (q.listenOnly ? '<div class="big">👂 ???</div>' : '<div class="big" lang="it">' + esc(p.it) + '</div>') + badge(p) + speakerBtn(p.audio, '다시 듣기') + '</div>';
+    h += '<div class="paid" id="paid">낸 돈: 0 €</div><div class="money">';
+    [1, 2].forEach(function (v) { h += '<button class="coin" data-v="' + v + '">' + v + '€</button>'; });
+    [5, 10, 20].forEach(function (v) { h += '<button class="note" data-v="' + v + '">' + v + '€</button>'; });
+    h += '</div><div class="row"><button class="btn" id="clr">다시 세기</button><button class="btn pri" id="ok">내기 ✔</button></div><div id="fb"></div>';
+    app.innerHTML = h;
+    bindSay(); speak(p.audio);
+    function draw() { document.getElementById('paid').textContent = '낸 돈: ' + paid + ' €'; }
+    app.querySelectorAll('[data-v]').forEach(function (b) { b.addEventListener('click', function () { paid += +b.getAttribute('data-v'); draw(); }); });
+    document.getElementById('clr').addEventListener('click', function () { paid = 0; draw(); });
+    var card = { key: 'price:' + p.id, it: p.it, pron: p.pron, ko: p.ko, emoji: '💶', audio: p.audio, learned: p.learned, kind: 'phrase' };
+    document.getElementById('ok').addEventListener('click', function () {
+      if (paid === p.total) { document.getElementById('ok').disabled = true; answered(q, q.tries === 0, card); }
+      else { q.tries++; markMiss(card); speak(p.audio); var fb = document.getElementById('fb'); fb.innerHTML = '<div class="fb bad">' + (paid < p.total ? '돈이 모자라요.' : '돈을 너무 많이 냈어요.') + ' 점원 말을 다시 듣고 맞춰 봐!</div>'; }
+    });
+  }
+
+  function renderTalk(q) {
+    var t = q.talk;
+    var h = header() + '<div class="bubble"><div class="who">🧑‍🍳 바리스타 <button class="speaker" data-say="' + esc(t.barista) + '" style="min-height:32px;padding:2px 10px;font-size:14px">🔊</button></div><div class="it" lang="it">' + esc(t.barista) + '</div><div class="muted">' + esc(t.bko) + '</div></div>';
+    h += '<p><b>' + esc(t.ask) + '</b></p><div class="opts one">';
+    shuffle(t.opts).forEach(function (id) { var o = talkOpt(t, id); h += '<button class="opt" data-id="' + esc(id) + '" style="min-height:60px"><span lang="it">' + esc(o.it) + '</span>' + badge(o) + '</button>'; });
+    h += '</div><div id="fb"></div>';
+    app.innerHTML = h;
+    bindSay(); speak(t.barista);
+    var ans = talkOpt(t, t.answer);
+    app.querySelectorAll('.opt').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var id = b.getAttribute('data-id');
+        if (id === t.answer) { b.classList.add('ok'); app.querySelectorAll('.opt').forEach(function (x) { x.disabled = true; }); answered(q, q.tries === 0, ans.card); }
+        else { q.tries++; b.classList.add('bad', 'shake'); b.disabled = true; markMiss(ans.card); }
+      });
+    });
+  }
+
+  function renderCulture(q) {
+    var c = q.cul;
+    var h = header() + '<div class="q"><div class="muted">🇮🇹 이탈리아 카페 문화 퀴즈</div><div class="big" style="font-size:21px">' + esc(c.q) + '</div></div><div class="opts one">';
+    shuffle(c.opts.map(function (o, i) { return { o: o, i: i }; })).forEach(function (x) { h += '<button class="opt" data-i="' + x.i + '" style="min-height:58px">' + esc(x.o) + '</button>'; });
+    h += '</div><div id="fb"></div>';
+    app.innerHTML = h;
+    app.querySelectorAll('.opt').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var i = +b.getAttribute('data-i');
+        if (i === c.answer) { b.classList.add('ok'); }
+        else { q.tries++; b.classList.add('bad'); app.querySelectorAll('.opt').forEach(function (x) { if (+x.getAttribute('data-i') === c.answer) x.classList.add('ok'); }); }
+        app.querySelectorAll('.opt').forEach(function (x) { x.disabled = true; });
+        var first = q.tries === 0;
+        run.total++; if (first) run.correct++; else run.stageMiss++;
+        speak(c.audio);
+        document.getElementById('fb').innerHTML = '<div class="fb ' + (first ? 'ok' : 'bad') + '"><b>' + (first ? '정답! 🎉' : '아쉬워요!') + '</b><p style="margin:6px 0 0">' + esc(c.why) + '</p><button class="btn pri nx" id="nx">다음 ▶</button></div>';
+        document.getElementById('nx').addEventListener('click', next);
+      });
+    });
+  }
+
+  function markMiss(card) { if (card && !run.reviewRound) run.missed[card.key] = card; if (card && run.reviewRound) { /* 복습에서 틀린 건 다시 뒤에 붙임 */ } }
+
+  function answered(q, first, card) {
+    run.total++; if (first) run.correct++; else run.stageMiss++;
+    speak(card.audio);
+    var extra = '';
+    if (q.type === 'list') extra = '<div style="font-size:26px">' + Object.keys(q.list.need).map(function (k) { var it = byId(D.ITEMS, k); var s = ''; for (var i = 0; i < q.list.need[k]; i++) s += it.emoji; return s; }).join(' ') + '</div>';
+    document.getElementById('fb').innerHTML = '<div class="fb ' + (first ? 'ok' : 'bad') + '"><b>' + (first ? '정답! 🎉' : '이제 맞혔어요! 👍') + '</b>' + extra +
+      '<div class="it" lang="it">' + esc(card.it) + badge(card) + ' <button class="speaker" data-say="' + esc(card.audio) + '" style="min-height:32px;padding:2px 10px;font-size:14px">🔊</button></div>' +
+      '<div class="pr">[' + esc(card.pron) + ']</div><div>' + esc(card.ko) + '</div>' +
+      '<button class="btn pri nx" id="nx">다음 ▶</button></div>';
+    bindSay();
+    document.getElementById('nx').addEventListener('click', next);
+    document.getElementById('nx').scrollIntoView({ block: 'nearest' });
+  }
+
+  function next() {
+    var q = run.qs[run.qi];
+    if (run.reviewRound && q.tries > 0 && !q.requeued) { q.requeued = true; var again = reviewQ(q.card); again.requeued = true; if (run.qs.length < run.stageTotal * 2) run.qs.push(again); }
+    run.qi++;
+    if (run.qi < run.qs.length) return showQ();
+    var st = run.place.stages[run.stageIdx];
+    run.results.push({ name: st.name, miss: run.stageMiss, total: run.stageTotal });
+    if (run.stageIdx + 1 < run.place.stages.length) stageClear(); else finishPlace();
+  }
+
+  function stageClear() {
+    var st = run.place.stages[run.stageIdx];
+    app.innerHTML = '<div class="card tint" style="text-align:center"><div style="font-size:56px">✅</div><h2>' + esc(st.name) + ' 완료!</h2><p>처음 시도에 틀린 문제: ' + run.stageMiss + '개</p></div><button class="btn pri" id="nx" style="width:100%">다음 스테이지 ▶</button>';
+    document.getElementById('nx').addEventListener('click', function () { startStage(run.stageIdx + 1); });
+  }
+
+  function finishPlace() {
+    var p = run.place;
+    save.stamps[p.id] = true;
+    var pct = run.total ? Math.round(run.correct / run.total * 100) : 100;
+    save.best[p.id] = Math.max(save.best[p.id] || 0, pct);
+    persist();
+    var h = '<div class="card tint" style="text-align:center"><div style="font-size:64px">🛂</div><h2>' + p.em + ' ' + esc(p.name) + ' 도장 획득!</h2><p>첫 시도 정답률 ' + pct + '%</p></div><div class="card">';
+    run.results.forEach(function (r) { h += '<div style="padding:4px 0">' + esc(r.name) + ': ' + (r.skip ? '틀린 문제가 없어서 건너뛰었어요 ✨' : '완료') + '</div>'; });
+    h += '</div>';
+    var nextP = PLACES.filter(function (x) { return !save.stamps[x.id]; })[0];
+    h += '<div class="row">';
+    if (nextP) h += '<button class="btn pri" data-place="' + nextP.id + '">' + nextP.em + ' ' + esc(nextP.name) + ' 가기 ▶</button>';
+    h += '<button class="btn" id="map">🗺️ 지도로</button><button class="btn" data-place="' + p.id + '">🔁 다시 하기</button></div>';
+    h += '<div class="row" style="margin-top:8px"><a class="btn" href="' + NOTES + '" target="_blank" rel="noopener">📘 나두랭귀지 이탈리아어 노트</a></div>';
+    app.innerHTML = h;
+    speak('Bravo!');
+    app.querySelectorAll('[data-place]').forEach(function (b) { b.addEventListener('click', function () { placeIntro(b.getAttribute('data-place')); }); });
+    document.getElementById('map').addEventListener('click', home);
+  }
+
+  function wordBook() {
+    function table(rows, f) { var h = '<table class="words">'; rows.forEach(function (r) { h += '<tr><td lang="it">' + esc(r.it) + badge(r) + '</td><td>' + esc(r.pron) + '</td><td>' + esc(r.ko) + '</td></tr>'; }); return h + '</table>'; }
+    var h = '<button class="btn sm" id="back">← 지도</button><h2>📖 단어장</h2>';
+    h += '<h2 style="font-size:17px">🛒 슈퍼마켓 물건</h2>' + table(D.ITEMS);
+    h += '<h2 style="font-size:17px">🧺 장보기 표현</h2>' + table(D.LISTS);
+    h += '<h2 style="font-size:17px">💶 숫자</h2>' + table(D.NUMBERS.map(function (n) { return { it: n.it, pron: n.pron, ko: n.ko, learned: n.learned }; }));
+    h += '<h2 style="font-size:17px">☕ 카페 메뉴</h2>' + table(D.DRINKS);
+    h += '<h2 style="font-size:17px">💬 표현</h2>' + table(D.PHRASES);
+    app.innerHTML = h;
+    document.getElementById('back').addEventListener('click', home);
+  }
+
+  // 테스트용 훅
+  window.__IT_GAME = { home: home, startPlace: startPlace, getRun: function () { return run; }, slug: slug, save: function () { return save; } };
+  home();
+})();
+</script>
+</body>
+</html>
